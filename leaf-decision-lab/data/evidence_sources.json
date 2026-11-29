@@ -1,0 +1,38 @@
+{
+  "classification": "Sourced",
+  "note": "Macro-level historical indicators from supplied hackathon datasets. Provided strictly for background context—never for school-level targeting, ranking, or causal outcome prediction.",
+  "indicators": [
+    {
+      "id": "oos_global_ssa_2019",
+      "title": "Out-of-School Children Concentration (2019)",
+      "source": "UNESCO UIS / World Bank via Our World in Data (out_of_school_children.csv)",
+      "year": 2019,
+      "units": "Millions of children & % share",
+      "value_summary": "Global OOS: 257.04M; Sub-Saharan Africa: 102.40M (39.8% of global total, 53.1% female).",
+      "limitations": "Macro regional/national aggregates only; stops at 2019 and cannot identify specific schools or individual learners."
+    },
+    {
+      "id": "retention_cliff_2015_2020",
+      "title": "Primary-to-Secondary Net Enrolment Retention Cliff",
+      "source": "UNESCO UIS via Our World in Data (gender_edu_gap.csv)",
+      "year": "2015-2020 (latest available)",
+      "units": "Percentage points (Primary Net % - Secondary Net %)",
+      "value_summary": "Several low-income systems show >90% primary net enrolment dropping below 40% in secondary (e.g., Mozambique 93.9% -> 19.3%, Burundi 92.8% -> 27.5%, Rwanda 94.8% -> 35.9%).",
+      "limitations": "Net enrolment rates are missing for ~22% of country-year rows in the 2010s; measures seat access, not learning quality."
+    },
+    {
+      "id": "lays_decoupling_2020",
+      "title": "Learning-Adjusted Years of Schooling (LAYS) vs. Enrolment",
+      "source": "World Bank Human Capital Project via Our World in Data (learning_adjusted_years.csv)",
+      "year": "2010, 2017, 2018, 2020",
+      "units": "Learning-adjusted years",
+      "value_summary": "Secondary net enrolment explains ~81.8% of LAYS variance (R²=0.818, n=131), yet countries at similar enrolment still differ by ±2.4 LAYS.",
+      "limitations": "Only 4 snapshot years available; national averages mask sub-national disparities and cannot predict causal impact of specific kits."
+    }
+  ],
+  "prohibited_inferences": [
+    "Do not claim these macro indicators measure actual Oyo State school needs or budgets.",
+    "Do not equate resource kits supplied with unique learners covered without non-overlapping beneficiary tracking.",
+    "Do not present scenario allocations as causal forecasts of retention or learning gains."
+  ]
+}

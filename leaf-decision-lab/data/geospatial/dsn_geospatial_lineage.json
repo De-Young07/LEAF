@@ -1,0 +1,53 @@
+{
+  "artifact_version": "1.0",
+  "imported_from": "Local DSN Bootcamp Hackathon workspace",
+  "boundary_features": 774,
+  "education_anchor_count": 6329,
+  "use": "Contextual navigation and inspection only",
+  "prohibited": [
+    "Do not use as an education need score.",
+    "Do not use as verified school registry, inventory, enrolment, or allocation eligibility.",
+    "Do not combine with illustrative LEAF scenario coordinates to make a real-world claim."
+  ],
+  "sources": [
+    {
+      "source_id": "geoboundaries-adm2-nga",
+      "owner": "geoBoundaries / William & Mary",
+      "version": "v4.0.0 ADM2 (Comprehensive / Open)",
+      "coverage": "Nigeria 774 Local Government Areas",
+      "granularity": "LGA polygon boundaries and state intersection assignments",
+      "fields_used": [
+        "shapeID",
+        "shapeName",
+        "shapeGroup"
+      ],
+      "transformation": "LGA boundary polygons matched to states with 95%+ geometric overlap; simplified geometry used for web display without altering analytical geometries.",
+      "known_limitations": "Administrative boundaries are geometric proxies and may differ from local contested electoral ward descriptions.",
+      "refresh_expectation": "Annual administrative boundary verification.",
+      "steward": "NEXUS Geospatial Operations",
+      "citation": "geoBoundaries Open Administrative Boundaries (ADM2)",
+      "citation_url": "https://www.geoboundaries.org/",
+      "approved": true
+    },
+    {
+      "source_id": "hotosm-nga-education",
+      "owner": "Humanitarian OpenStreetMap Team (HOTOSM)",
+      "version": "Education Facilities OSM Extract (October 2024)",
+      "coverage": "Nigeria nationwide",
+      "granularity": "Point & polygon centroids of primary, secondary, and tertiary educational institutions",
+      "fields_used": [
+        "name",
+        "amenity",
+        "operator_type",
+        "geometry"
+      ],
+      "transformation": "Mapped 6,327 usable educational facilities to intersecting LGA boundaries as contextual candidate anchors.",
+      "known_limitations": "Crowdsourced OpenStreetMap data; does not represent an accredited INEC Polling Unit register or Registration Area Centre (RAC) designation.",
+      "refresh_expectation": "Continuous community updates in OSM.",
+      "steward": "NEXUS Geospatial Operations",
+      "citation": "HOTOSM Nigeria Education Facilities Extract",
+      "citation_url": "https://www.hotosm.org/",
+      "approved": true
+    }
+  ]
+}

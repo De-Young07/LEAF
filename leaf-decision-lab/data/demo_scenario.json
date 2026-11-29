@@ -1,0 +1,67 @@
+{
+  "scenario_id": "LEAF-DEMO-2026-01",
+  "title": "Foundational Learning & Circular Resource Allocation Scenario",
+  "classification": "Illustrative",
+  "currency": "NGN",
+  "currency_symbol": "₦",
+  "budget": 30000000,
+  "description": "Illustrative planning scenario with a ₦30,000,000 budget, three school clusters, three learning-resource SKUs, and a fixed stock of refurbishable/reusable materials.",
+  "clusters": {
+    "A": {
+      "name": "Cluster A: Rural transition cluster",
+      "short_name": "Cluster A (Rural)",
+      "priority_note": "High transition-cliff risk; illustrative underserved rural cluster",
+      "demand": {
+        "reading_kit": 500,
+        "science_kit": 80,
+        "device_kit": 20
+      }
+    },
+    "B": {
+      "name": "Cluster B: Peri-urban recovery cluster",
+      "short_name": "Cluster B (Peri-urban)",
+      "priority_note": "Mixed access and recovery needs",
+      "demand": {
+        "reading_kit": 300,
+        "science_kit": 120,
+        "device_kit": 40
+      }
+    },
+    "C": {
+      "name": "Cluster C: Urban high-enrolment cluster",
+      "short_name": "Cluster C (Urban)",
+      "priority_note": "High enrolment density; device-intensive demand",
+      "demand": {
+        "reading_kit": 200,
+        "science_kit": 60,
+        "device_kit": 80
+      }
+    }
+  },
+  "skus": {
+    "reading_kit": {
+      "name": "Reading Kit",
+      "unit": "kit",
+      "new_cost": 35000,
+      "reuse_cost": 9000,
+      "reusable_stock": 400,
+      "eligible_clusters": ["A", "B"]
+    },
+    "science_kit": {
+      "name": "Science Kit",
+      "unit": "kit",
+      "new_cost": 90000,
+      "reuse_cost": 28000,
+      "reusable_stock": 100,
+      "eligible_clusters": ["A", "B", "C"]
+    },
+    "device_kit": {
+      "name": "Device Kit",
+      "unit": "kit",
+      "new_cost": 240000,
+      "reuse_cost": 70000,
+      "reusable_stock": 60,
+      "eligible_clusters": ["B", "C"]
+    }
+  }
+}

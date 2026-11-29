@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>LEAF — Education Resource Decision Lab</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #081c19;
+      --panel: #0f2c27;
+      --panel-soft: #13352f;
+      --ink: #f0fdf9;
+      --muted: #a7cbc1;
+      --line: #234f46;
+      --lime: #86efac;
+      --gold: #fcd34d;
+      --blue: #7dd3fc;
+      --danger: #fca5a5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.5 Inter, system-ui, -apple-system, sans-serif;
+    }
+    header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: #0a221e;
+    }
+    h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+    h2 { margin: 0 0 6px; font-size: 16px; }
+    h3 { margin: 0 0 8px; font-size: 14px; color: var(--lime); }
+    p { margin: 0; }
+    .pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(134, 239, 172, 0.15);
+      color: var(--lime);
+      border: 1px solid rgba(134, 239, 172, 0.35);
+    }
+    .pill.warn-pill {
+      background: rgba(252, 211, 77, 0.15);
+      color: var(--gold);
+      border-color: rgba(252, 211, 77, 0.35);
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 290px minmax(480px, 1fr) 330px;
+      gap: 16px;
+      padding: 16px 20px;
+      align-items: start;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .eyebrow {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--lime);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .sub { font-size: 12px; color: var(--muted); }
+    .policy-btn {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      margin: 6px 0;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--panel-soft);
+      color: var(--ink);
+      cursor: pointer;
+      font: inherit;
+    }
+    .policy-btn strong { display: block; font-size: 13px; }
+    .policy-btn span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .policy-btn:hover { border-color: var(--lime); }
+    .policy-btn.active {
+      border-color: var(--lime);
+      background: #18493f;
+      box-shadow: 0 0 0 1px var(--lime);
+    }
+    .btn {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #143d35;
+      color: var(--ink);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+      text-align: center;
+    }
+    .btn:hover { border-color: var(--lime); }
+    .btn.primary {
+      background: var(--lime);
+      color: #05221a;
+      border-color: var(--lime);
+      font-weight: 800;
+    }
+    .btn.small { width: auto; margin: 0; padding: 6px 10px; font-size: 12px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .kpi small { display: block; font-size: 11.5px; color: var(--muted); }
+    .kpi b { display: block; font-size: 22px; margin: 4px 0 2px; color: var(--ink); }
+    .kpi em { font-style: normal; font-size: 11px; color: var(--lime); }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tab-btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--panel-soft);
+      color: var(--muted);
+      cursor: pointer;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: var(--lime);
+      color: #05221a;
+      border-color: var(--lime);
+    }
+    .view { display: none; }
+    .view.on { display: block; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      margin-top: 6px;
+    }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 11.5px; }
+    td.num, th.num { text-align: right; }
+    tr.highlight { background: rgba(134, 239, 172, 0.1); }
+    .bar-bg {
+      width: 100%;
+      height: 8px;
+      background: #081a17;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .bar-fill { height: 100%; background: var(--lime); border-radius: 99px; }
+    #map { height: 320px; border-radius: 10px; border: 1px solid var(--line); }
+    .callout {
+      background: rgba(252, 211, 77, 0.12);
+      border: 1px solid rgba(252, 211, 77, 0.35);
+      color: #fef3c7;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+    .answer-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #091f1b;
+      border: 1px solid var(--line);
+      font-size: 12.5px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .chip {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--panel-soft);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--lime); color: var(--ink); }
+    .feed-item {
+      border-left: 2px solid var(--lime);
+      padding: 6px 9px;
+      margin: 7px 0;
+      background: #0a221d;
+      font-size: 12px;
+      border-radius: 0 6px 6px 0;
+    }
+    .feed-item small { display: block; color: var(--muted); font-size: 11px; }
+    input.ask {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #081a17;
+      color: var(--ink);
+      font: inherit;
+      font-size: 12.5px;
+    }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>LEAF Decision Lab <span class="pill warn-pill">Illustrative Demo · ₦30M Budget</span></h1>
+      <p class="sub">Suppose you have ₦30,000,000 to equip 3 school clusters (1,400 kits requested) and 560 reusable kits in storage. Pick a priority to see who gets what — and why.</p>
+    </div>
+    <div>
+      <span class="pill" id="caseBadge">Case: LEAF-DEC-0001 · PENDING_REVIEW</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- LEFT: SIMPLE CHOICES -->
+    <aside>
+      <div class="card">
+        <div class="eyebrow">Step 1 · Pick Your Priority</div>
+        <p class="sub" style="margin-bottom:8px;">Click any option below. The math optimiser recalculates the exact kit plan.</p>
+
+        <button class="policy-btn" data-plan="procurement_baseline">
+          <strong>1. Buy Everything New</strong>
+          <span>Baseline: ignores the 560 reusable kits in storage.</span>
+        </button>
+        <button class="policy-btn" data-plan="coverage_first">
+          <strong>2. Fill the Most Requests</strong>
+          <span>Maximises average fulfilment across all 3 clusters.</span>
+        </button>
+        <button class="policy-btn active" data-plan="equity_first">
+          <strong>3. Protect Underserved First</strong>
+          <span>Raises the lowest cluster score so no cluster is left behind.</span>
+        </button>
+        <button class="policy-btn" data-plan="circularity_first">
+          <strong>4. Reuse Before Buying New</strong>
+          <span>Deploys 100% of reusable stock first to cut waste & cost.</span>
+        </button>
+
+        <button id="stressBtn" class="btn primary">Test What-If Shocks →</button>
+        <button id="approveBtn" class="btn">Approve This Plan</button>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">What Schools Asked For</div>
+        <p class="sub">Illustrative requests across 3 clusters:</p>
+        <table>
+          <thead><tr><th>Cluster</th><th class="num">Kits Needed</th></tr></thead>
+          <tbody>
+            <tr><td>A · Rural</td><td class="num">600</td></tr>
+            <tr><td>B · Peri-urban</td><td class="num">460</td></tr>
+            <tr><td>C · Urban</td><td class="num">340</td></tr>
+          </tbody>
+        </table>
+        <p class="sub" style="margin-top:8px;">In storage: <b>400 Reading</b>, <b>100 Science</b>, <b>60 Device</b> reusable kits (560 total).</p>
+      </div>
+    </aside>
+
+    <!-- CENTER: PLAIN ENGLISH RESULTS -->
+    <main>
+      <div class="kpi-grid" id="kpis">
+        <div class="kpi"><small>Total Kits Delivered</small><b>—</b><em>Loading…</em></div>
+        <div class="kpi"><small>Avg Request Fulfilment</small><b>—</b><em>Loading…</em></div>
+        <div class="kpi"><small>Reusable Kits Used</small><b>—</b><em>Loading…</em></div>
+        <div class="kpi"><small>Saved by Reusing</small><b>—</b><em>Loading…</em></div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow" id="planTitle">Step 2 · What This Choice Does</div>
+        <p id="plainSummary" style="font-size:13.5px; margin-bottom:12px;">Calculating optimal plan…</p>
+
+        <div class="tabs">
+          <button class="tab-btn active" data-view="planView">Who Gets What</button>
+          <button class="tab-btn" data-view="compareView">Compare All 4 Options</button>
+          <button class="tab-btn" data-view="stressView">What-If Stress Tests</button>
+          <button class="tab-btn" data-view="receiptView">Audit Receipt</button>
+          <button class="tab-btn" data-view="mapView">Nigeria Context Map</button>
+        </div>
+
+        <!-- TAB 1: CLUSTER BREAKDOWN -->
+        <div id="planView" class="view on">
+          <div id="clusterBars" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px;"></div>
+          <table>
+            <thead>
+              <tr>
+                <th>Cluster</th>
+                <th>Kit Type</th>
+                <th class="num">Needed</th>
+                <th class="num">Reused</th>
+                <th class="num">Bought New</th>
+                <th class="num">Unmet</th>
+                <th class="num">Fulfilled</th>
+              </tr>
+            </thead>
+            <tbody id="allocBody"></tbody>
+          </table>
+        </div>
+
+        <!-- TAB 2: COMPARE ALL 4 -->
+        <div id="compareView" class="view">
+          <p class="sub" style="margin-bottom:8px;">See how changing your priority changes the outcome under the same ₦30M budget:</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Policy Option</th>
+                <th class="num">Kits Delivered</th>
+                <th class="num">Avg Fulfilment</th>
+                <th class="num">Lowest Cluster</th>
+                <th class="num">Reused Kits</th>
+                <th class="num">Saved by Reuse</th>
+              </tr>
+            </thead>
+            <tbody id="compareBody"></tbody>
+          </table>
+        </div>
+
+        <!-- TAB 3: STRESS TESTS -->
+        <div id="stressView" class="view">
+          <p class="sub" style="margin-bottom:8px;">What happens to this plan if real-world conditions worsen?</p>
+          <div id="stressBody"><p class="sub">Click <b>Test What-If Shocks →</b> on the left to run all 4 shocks.</p></div>
+        </div>
+
+        <!-- TAB 4: HUMAN-READABLE RECEIPT -->
+        <div id="receiptView" class="view">
+          <div id="receiptReadable" class="sub">Loading audit receipt…</div>
+        </div>
+
+        <!-- TAB 5: MAP -->
+        <div id="mapView" class="view">
+          <div id="map"></div>
+          <p class="sub" id="mapNote" style="margin-top:8px;">Sourced Nigeria LGA boundaries for geographic context only. No school is scored without real local data.</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>Honesty Guardrail:</b> All cluster requests and costs are <b>illustrative</b>. Units supplied are not counted as "unique learners" because one student may receive both a reading kit and a science kit.
+      </div>
+    </main>
+
+    <!-- RIGHT: COPILOT + FIELD CHECK -->
+    <aside>
+      <div class="card">
+        <div class="eyebrow">Ask About This Plan</div>
+        <p class="sub" style="margin-bottom:8px;">Plain-English Q&A strictly grounded in the math receipt (cannot alter numbers).</p>
+        <div class="chip-row">
+          <span class="chip" data-q="Why did this plan allocate kits this way?">Why this allocation?</span>
+          <span class="chip" data-q="How much money did reusing kits save?">How much did reuse save?</span>
+          <span class="chip" data-q="Which cluster has the most unmet requests?">Who still has unmet need?</span>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <input id="askInput" class="ask" placeholder="Ask a question…">
+          <button id="askBtn" class="btn small primary">Ask</button>
+        </div>
+        <div id="askOutput" class="answer-box" style="display:none;"></div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">Field Delivery & Handover</div>
+        <p class="sub">Preview how a coordinator brief and QR/NFC delivery check-in attach to this case.</p>
+        <button id="whatsappBtn" class="btn">Preview WhatsApp Coordinator Brief</button>
+        <button id="scanBtn" class="btn">Simulate Delivery QR Scan</button>
+        <div id="waOutput" class="answer-box" style="display:none;"></div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">Case Activity Log</div>
+        <div id="events"><div class="feed-item">Ready. Calculating initial plan…</div></div>
+      </div>
+    </aside>
+  </div>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script>
+    let chosen = 'equity_first';
+    let commandData = null;
+    let lastRun = null;
+    let mapMounted = false;
+    let map = null;
+    const $ = s => document.querySelector(s);
+    const api = (path, opts = {}) => fetch('/api/' + path, opts).then(r => r.json());
+
+    // Policy selector — auto-runs immediately on click!
+    document.querySelectorAll('[data-plan]').forEach(btn => {
+      btn.onclick = () => {
+        chosen = btn.dataset.plan;
+        document.querySelectorAll('[data-plan]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        runPlan();
+      };
+    });
+
+    // Tabs
+    document.querySelectorAll('[data-view]').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
+        btn.classList.add('active');
+        $('#' + btn.dataset.view).classList.add('on');
+        if (btn.dataset.view === 'mapView' && !mapMounted) mountMap();
+        if (btn.dataset.view === 'mapView' && map) setTimeout(() => map.resize(), 80);
+      };
+    });
+
+    async function boot() {
+      commandData = await api('command');
+      renderComparisonTable();
+      await loadCase();
+      await runPlan();
+    }
+
+    async function loadCase() {
+      try {
+        const c = await api('cases/LEAF-DEC-0001');
+        $('#caseBadge').textContent = `Case: ${c.case_id} · ${c.approval_status}`;
+      } catch (e) {}
+    }
+
+    async function runPlan() {
+      const r = await api('runs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan_key: chosen })
+      });
+      lastRun = r;
+      const s = r.summary;
+
+      // 1. KPIs
+      $('#kpis').innerHTML = `
+        <div class="kpi"><small>Total Kits Delivered</small><b>${s.resource_units_supplied}</b><em>of ${s.total_demand_units} requested</em></div>
+        <div class="kpi"><small>Avg Request Fulfilment</small><b>${s.avg_cell_fulfilment_pct}%</b><em>Lowest cluster: ${s.min_cluster_fulfilment_pct}%</em></div>
+        <div class="kpi"><small>Reusable Kits Used</small><b>${s.reusable_units_deployed} / ${s.total_reusable_stock}</b><em>${s.reuse_stock_utilization_pct}% of storage used</em></div>
+        <div class="kpi"><small>Saved by Reusing</small><b>₦${(s.avoided_procurement_cost / 1e6).toFixed(1)}M</b><em>Total spent: ₦${(s.total_spend / 1e6).toFixed(2)}M</em></div>
+      `;
+
+      // 2. Plain-English Explanation
+      $('#planTitle').textContent = `Step 2 · ${r.plan_name}`;
+      const base = commandData.plans.procurement_baseline;
+      const extraUnits = s.resource_units_supplied - base.resource_units_supplied;
+      $('#plainSummary').innerHTML =
+        `<b>Goal:</b> ${r.receipt.selected_policy.primary_objective}.<br>` +
+        `Compared to buying everything new (${base.resource_units_supplied} kits), this plan delivers ` +
+        `<b>${extraUnits >= 0 ? '+' + extraUnits : extraUnits} kits</b> (${s.resource_units_supplied} total) ` +
+        `within the same ₦30M budget and avoids <b>₦${s.avoided_procurement_cost.toLocaleString()}</b> in new purchases.`;
+
+      // 3. Cluster Progress Cards
+      const clusterLabels = { A: 'Cluster A · Rural', B: 'Cluster B · Peri-urban', C: 'Cluster C · Urban' };
+      $('#clusterBars').innerHTML = ['A', 'B', 'C'].map(cid => {
+        const pct = s.cluster_fulfilment_pct[cid];
+        return `<div style="background:var(--panel-soft);padding:10px;border-radius:8px;border:1px solid var(--line);">
+          <div style="display:flex;justify-content:space-between;font-size:12px;"><b>${clusterLabels[cid]}</b><b>${pct}%</b></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+        </div>`;
+      }).join('');
+
+      // 4. Allocation Table
+      $('#allocBody').innerHTML = r.allocation.map(row => `
+        <tr>
+          <td>${row.cluster_name}</td>
+          <td>${row.sku_name}</td>
+          <td class="num">${row.demand}</td>
+          <td class="num" style="color:var(--lime)">${row.reuse_units}</td>
+          <td class="num">${row.new_units}</td>
+          <td class="num" style="color:${row.unmet_units > 0 ? 'var(--gold)' : 'var(--muted)'}">${row.unmet_units}</td>
+          <td class="num"><b>${row.fulfilment_pct}%</b></td>
+        </tr>
+      `).join('');
+
+      // 5. Highlight active row in Comparison Table
+      renderComparisonTable();
+
+      // 6. Human-readable Audit Receipt
+      const checks = Object.entries(r.receipt.constraint_checks)
+        .filter(([k]) => k !== 'all_passed')
+        .map(([k, v]) => `<li>${v ? '✅' : '❌'} ${k.replace(/_/g, ' ')}</li>`)
+        .join('');
+      const lims = r.receipt.known_limitations.map(l => `<li>${l}</li>`).join('');
+      $('#receiptReadable').innerHTML = `
+        <p style="color:var(--ink);margin-bottom:8px;"><b>Scenario:</b> ${r.receipt.scenario_id} · <b>Status:</b> ${r.receipt.selected_policy.solver_status}</p>
+        <h3>Hard Rule Checks (All Must Pass)</h3>
+        <ul style="margin:4px 0 10px 18px;padding:0;color:var(--ink);">${checks}</ul>
+        <h3>Limitations & Governance</h3>
+        <ul style="margin:4px 0 10px 18px;padding:0;">${lims}</ul>
+      `;
+
+      logEvent(`Ran <b>${r.plan_name}</b>`, `${s.resource_units_supplied} kits · ${s.avg_cell_fulfilment_pct}% avg fulfilment`);
+    }
+
+    function renderComparisonTable() {
+      if (!commandData) return;
+      const names = {
+        procurement_baseline: '1. Buy Everything New (Baseline)',
+        coverage_first: '2. Fill the Most Requests',
+        equity_first: '3. Protect Underserved First',
+        circularity_first: '4. Reuse Before Buying New',
+      };
+      $('#compareBody').innerHTML = Object.entries(commandData.plans).map(([k, p]) => `
+        <tr class="${k === chosen ? 'highlight' : ''}">
+          <td><b>${names[k] || k}</b></td>
+          <td class="num">${p.resource_units_supplied}</td>
+          <td class="num">${p.avg_cell_fulfilment_pct}%</td>
+          <td class="num">${p.min_cluster_fulfilment_pct}%</td>
+          <td class="num">${p.reusable_units_deployed}</td>
+          <td class="num">₦${(p.avoided_procurement_cost / 1e6).toFixed(1)}M</td>
+        </tr>
+      `).join('');
+    }
+
+    $('#stressBtn').onclick = async () => {
+      document.querySelector('[data-view="stressView"]').click();
+      $('#stressBody').innerHTML = '<p class="sub">Running 4 real-world shocks through the optimiser…</p>';
+      const res = await api('stress-test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan_key: chosen })
+      });
+      $('#stressBody').innerHTML = `<table>
+        <thead><tr><th>What-If Shock</th><th class="num">Kits</th><th class="num">Change</th><th class="num">Avg Fulfilment</th><th class="num">Lowest Cluster</th></tr></thead>
+        <tbody>${res.results.map(x => `
+          <tr>
+            <td><b>${x.label}</b><br><span class="sub">${x.description}</span></td>
+            <td class="num">${x.summary.resource_units_supplied}</td>
+            <td class="num" style="color:${x.deltas.units_supplied < 0 ? 'var(--danger)' : 'var(--lime)'}">${x.deltas.units_supplied >= 0 ? '+' : ''}${x.deltas.units_supplied}</td>
+            <td class="num">${x.summary.avg_cell_fulfilment_pct}% (${x.deltas.avg_cell_fulfilment_pp >= 0 ? '+' : ''}${x.deltas.avg_cell_fulfilment_pp} pp)</td>
+            <td class="num">${x.summary.min_cluster_fulfilment_pct}%</td>
+          </tr>`).join('')}
+        </tbody></table>`;
+      logEvent(`Stress-tested <b>${res.plan_name}</b>`, '4 shocks evaluated');
+    };
+
+    document.querySelectorAll('.chip').forEach(c => {
+      c.onclick = () => { $('#askInput').value = c.dataset.q; askCopilot(); };
+    });
+    $('#askBtn').onclick = askCopilot;
+    async function askCopilot() {
+      const q = $('#askInput').value.trim();
+      if (q.length < 3) return;
+      $('#askOutput').style.display = 'block';
+      $('#askOutput').textContent = 'Thinking from the Decision Receipt…';
+      const res = await api(`runs/${chosen}/ask`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: q })
+      });
+      $('#askOutput').textContent = `${res.answer}\n\n(${res.model_status})`;
+    }
+
+    $('#whatsappBtn').onclick = async () => {
+      const res = await api('whatsapp/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan_key: chosen, recipient_role: 'field coordinator' })
+      });
+      $('#waOutput').style.display = 'block';
+      $('#waOutput').textContent = `${res.message}\n\n[Preview only — no message sent]`;
+    };
+
+    $('#scanBtn').onclick = async () => {
+      const ev = await api('field-node/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ asset_id: 'LEAF-READ-0041', event_type: 'receipt', operator: 'School Custodian', location: 'Cluster A Hub' })
+      });
+      logEvent(`Delivery QR Scan · ${ev.asset_id}`, `${ev.location} · Hash ${ev.integrity_hash.slice(0, 10)}…`);
+    };
+
+    $('#approveBtn').onclick = async () => {
+      const c = await api('cases/LEAF-DEC-0001/approve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ approval_status: 'APPROVED_FOR_PILOT', reviewer_name: 'Education Planner', plan_key: chosen })
+      });
+      $('#caseBadge').textContent = `Case: ${c.case_id} · ${c.approval_status}`;
+      logEvent(`Case ${c.case_id} Approved`, `Reviewer: ${c.reviewer_name}`);
+    };
+
+    function logEvent(title, detail) {
+      $('#events').insertAdjacentHTML('afterbegin', `<div class="feed-item">${title}<small>${detail}</small></div>`);
+    }
+
+    async function mountMap() {
+      mapMounted = true;
+      try {
+        const [context, boundaries] = await Promise.all([api('map/context'), api('map/boundaries')]);
+        if (context.available) {
+          $('#mapNote').textContent = `${context.boundary_features} Nigeria LGA boundaries + ${context.education_anchor_count.toLocaleString()} sourced education facility anchors (context only).`;
+        }
+        map = new maplibregl.Map({
+          container: 'map',
+          style: { version: 8, sources: {}, layers: [] },
+          center: [8.68, 9.08],
+          zoom: 5.1
+        });
+        map.on('load', () => {
+          map.addSource('lga-boundaries', { type: 'geojson', data: boundaries });
+          map.addLayer({ id: 'lga-fills', type: 'fill', source: 'lga-boundaries', paint: { 'fill-color': '#2b6b5d', 'fill-opacity': 0.55 } });
+          map.addLayer({ id: 'lga-lines', type: 'line', source: 'lga-boundaries', paint: { 'line-color': '#a7cbc1', 'line-width': 0.6 } });
+          map.addSource('education-anchors', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+          map.addLayer({ id: 'education-anchors', type: 'circle', source: 'education-anchors', paint: { 'circle-radius': 4, 'circle-color': '#fcd34d', 'circle-stroke-color': '#081c19', 'circle-stroke-width': 1 } });
+          map.on('mouseenter', 'lga-fills', () => map.getCanvas().style.cursor = 'pointer');
+          map.on('mouseleave', 'lga-fills', () => map.getCanvas().style.cursor = '');
+          map.on('click', 'lga-fills', async e => {
+            const p = e.features[0].properties;
+            const anchors = await api(`map/education-anchors?shape_id=${encodeURIComponent(p.shapeID)}&limit=150`);
+            map.getSource('education-anchors').setData({
+              type: 'FeatureCollection',
+              features: anchors.items.map(a => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [a.longitude, a.latitude] }, properties: a }))
+            });
+            new maplibregl.Popup().setLngLat(e.lngLat).setHTML(`<b>${p.shapeName}</b> (${p.state_name})<br>${anchors.total} sourced education facility anchors.`).addTo(map);
+          });
+        });
+      } catch (e) {
+        $('#map').innerHTML = '<div style="padding:20px;" class="sub">Map boundaries unavailable.</div>';
+      }
+    }
+
+    boot();
+  </script>
+</body>
+</html>

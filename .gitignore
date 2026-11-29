@@ -1,0 +1,23 @@
+# Virtual environments & secrets
+.venv/
+venv/
+.env
+*.env.local
+
+# Python & Jupyter caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Runtime databases & logs
+runtime/
+*.db
+*.sqlite
+*.log
+
+# Reference / scratch directories not for production
+lafiya/
+leaf-decision-lab/lafiya/
+DSN Bootcamp Hackathon/
+*.pdf

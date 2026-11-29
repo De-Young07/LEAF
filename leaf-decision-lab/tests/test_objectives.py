@@ -1,0 +1,40 @@
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from leaf import load_scenario, solve_all_plans
+
+SCENARIO_PATH = Path(__file__).resolve().parents[1] / "data" / "demo_scenario.json"
+
+
+def test_baseline_uses_no_reuse():
+    sc = load_scenario(SCENARIO_PATH)
+    res = solve_all_plans(sc)
+    base = res["procurement_baseline"]
+    assert base.summary["reusable_units_deployed"] == 0
+    assert base.summary["avoided_procurement_cost"] == 0
+
+
+def test_coverage_beats_baseline_on_fulfilment():
+    sc = load_scenario(SCENARIO_PATH)
+    res = solve_all_plans(sc)
+    assert res["coverage_first"].summary["avg_cell_fulfilment_pct"] > res["procurement_baseline"].summary["avg_cell_fulfilment_pct"]
+
+
+def test_equity_raises_minimum_cluster_floor():
+    sc = load_scenario(SCENARIO_PATH)
+    res = solve_all_plans(sc)
+    eq = res["equity_first"].summary["min_cluster_fulfilment_pct"]
+    cov = res["coverage_first"].summary["min_cluster_fulfilment_pct"]
+    base = res["procurement_baseline"].summary["min_cluster_fulfilment_pct"]
+    assert eq >= cov
+    assert eq > base
+
+
+def test_circularity_maximises_reusable_stock_deployment():
+    sc = load_scenario(SCENARIO_PATH)
+    res = solve_all_plans(sc)
+    circ = res["circularity_first"].summary
+    assert circ["reusable_units_deployed"] == circ["total_reusable_stock"]
+    assert circ["reuse_stock_utilization_pct"] == 100.0
