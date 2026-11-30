@@ -27,6 +27,8 @@ def compute_plan_metrics(
             r_cost = r_u * int(s_info["reuse_cost"])
             avoided = r_u * (int(s_info["new_cost"]) - int(s_info["reuse_cost"]))
 
+            served_each = float(s_info.get("learners_served", 1))
+
             rows.append(
                 {
                     "cluster_id": c_id,
@@ -43,6 +45,8 @@ def compute_plan_metrics(
                     "reuse_cost": r_cost,
                     "total_cost": n_cost + r_cost,
                     "avoided_new_spend": avoided,
+                    "needs_requested": demand * served_each,
+                    "needs_met": tot_u * served_each,
                 }
             )
 
@@ -55,10 +59,19 @@ def compute_plan_metrics(
     total_new = int(df["new_units"].sum())
     total_stock = sum(int(s["reusable_stock"]) for s in skus.values())
 
-    # Cluster-level average fulfilment (mean across the 3 SKUs in each cluster)
-    cluster_scores = (
-        df.groupby("cluster_id")["fulfilment_pct"].mean().to_dict()
-    )
+    # Cluster-level fulfilment: learner needs met / learner needs requested.
+    # Each kit counts for the learners it serves ("learners_served", default 1),
+    # so with the default this is kits delivered / kits requested. (A plain mean
+    # of per-kit-type percentages would let a small device request outweigh a
+    # large reading-kit request.)
+    by_cluster = df.groupby("cluster_id")[["needs_met", "needs_requested"]].sum()
+    cluster_scores = {
+        c_id: (float(row["needs_met"]) / float(row["needs_requested"]) * 100.0)
+        if row["needs_requested"] > 0 else 100.0
+        for c_id, row in by_cluster.iterrows()
+    }
+    needs_requested = float(df["needs_requested"].sum())
+    needs_met = float(df["needs_met"].sum())
     min_cluster_fulfil = min(cluster_scores.values()) if cluster_scores else 0.0
 
     new_cost_sum = int(df["new_cost"].sum())
@@ -73,7 +86,9 @@ def compute_plan_metrics(
         "reusable_units_deployed": total_reuse,
         "unmet_demand_units": int(df["unmet_units"].sum()),
         "avg_cell_fulfilment_pct": round(float(df["fulfilment_pct"].mean()), 2),
-        "overall_fulfilment_pct": round((total_supplied / total_demand * 100.0) if total_demand > 0 else 100.0, 2),
+        "learner_needs_requested": round(needs_requested, 2),
+        "learner_needs_met": round(needs_met, 2),
+        "overall_fulfilment_pct": round((needs_met / needs_requested * 100.0) if needs_requested > 0 else 100.0, 2),
         "min_cluster_fulfilment_pct": round(float(min_cluster_fulfil), 2),
         "cluster_fulfilment_pct": {k: round(float(v), 2) for k, v in cluster_scores.items()},
         "total_reusable_stock": total_stock,

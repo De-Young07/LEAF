@@ -1,3 +1,4 @@
+import asyncio
 from pathlib import Path
 import sys
 
@@ -8,11 +9,8 @@ from leaf_platform.config import settings
 
 
 def _run_coro(coro):
-    try:
-        coro.send(None)
-    except StopIteration as exc:
-        return exc.value
-    raise AssertionError("Coroutine yielded unexpectedly without event loop")
+    """Run an async endpoint to completion (solves are offloaded to a worker thread)."""
+    return asyncio.run(coro)
 
 
 def _route_endpoint(app, path: str, method: str):

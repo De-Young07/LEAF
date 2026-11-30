@@ -1,0 +1,67 @@
+{
+  "template_id": "LEAF-COUNTRY-PILOT-01",
+  "title": "{country} profile: pilot kit allocation",
+  "description": "A fixed pilot grant for three school clusters in a {country}-profile education system. The kit mix is derived from the country's indicators in the hackathon datasets; pilot size, costs, stock and budget are illustrative.",
+  "currency": "USD",
+  "currency_symbol": "US$",
+  "budget": 20000,
+  "pilot_learners": 1500,
+  "lays_benchmark_years": 12,
+  "learners_per_module": 25,
+  "clusters": {
+    "A": {
+      "label": "Rural",
+      "learner_share": 0.45,
+      "priority_note": "Largest share of pilot learners; furthest from the reuse depot (illustrative)."
+    },
+    "B": {
+      "label": "Peri-urban",
+      "learner_share": 0.33,
+      "priority_note": "Mixed access; can receive every kind of reusable stock (illustrative)."
+    },
+    "C": {
+      "label": "Urban",
+      "learner_share": 0.22,
+      "priority_note": "Smallest cluster; holds the shared class modules (illustrative)."
+    }
+  },
+  "skus": {
+    "reading_kit": {
+      "name": "Reading Kit",
+      "addresses": "schooling_without_learning",
+      "demand_rule": "lays_shortfall",
+      "new_cost": 12,
+      "reuse_cost": 3,
+      "reusable_stock_share": 0.35,
+      "eligible_clusters": [
+        "A",
+        "B"
+      ]
+    },
+    "transition_kit": {
+      "name": "Transition Kit",
+      "addresses": "retention_cliff",
+      "demand_rule": "retention_cliff",
+      "new_cost": 30,
+      "reuse_cost": 9,
+      "reusable_stock_share": 0.25,
+      "eligible_clusters": [
+        "A",
+        "B",
+        "C"
+      ]
+    },
+    "sustainability_module": {
+      "name": "Sustainability Module",
+      "addresses": "sdg12_resource_literacy",
+      "demand_rule": "per_class",
+      "new_cost": 180,
+      "reuse_cost": 45,
+      "reusable_stock_share": 0.5,
+      "eligible_clusters": [
+        "B",
+        "C"
+      ]
+    }
+  }
+}

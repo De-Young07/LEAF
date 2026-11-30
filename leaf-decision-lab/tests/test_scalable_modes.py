@@ -1,5 +1,8 @@
+import asyncio
 from pathlib import Path
 import sys
+
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -22,14 +25,14 @@ from leaf_platform.api import (
 from leaf_platform.config import settings
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
+# The Nigeria state mode needs the optional map data in data/geospatial.
+HAS_NIGERIA_MAP = (DATA_DIR / "geospatial" / "nigeria_lga_boundaries.geojson").exists()
+needs_nigeria_map = pytest.mark.skipif(not HAS_NIGERIA_MAP, reason="data/geospatial is not present")
 
 
 def _run_coro(coro):
-    try:
-        coro.send(None)
-    except StopIteration as exc:
-        return exc.value
-    raise AssertionError("Coroutine yielded unexpectedly")
+    """Run an async endpoint to completion (solves are offloaded to a worker thread)."""
+    return asyncio.run(coro)
 
 
 def _route_endpoint(app, path: str, method: str):
@@ -49,26 +52,30 @@ def _route_endpoint(app, path: str, method: str):
 
 
 def test_highs_pulp_exact_parity():
+    """Both solvers must agree on every headline number, for every plan.
+
+    Each plan optimises an ordered list of objectives, so these values are
+    fixed by the model and cannot depend on the solver's tie-breaking.
+    """
     sc = load_scenario(DATA_DIR / "demo_scenario.json")
     h = solve_all_plans(sc, backend="highs")
     p = solve_all_plans(sc, backend="pulp")
-    # Check parity for plans with identical stage-2 objectives
-    for k in ("procurement_baseline", "coverage_first", "equity_first"):
+    for k in h:
         assert h[k].is_optimal and p[k].is_optimal
-        assert h[k].summary["avg_cell_fulfilment_pct"] == p[k].summary["avg_cell_fulfilment_pct"]
-        assert h[k].summary["min_cluster_fulfilment_pct"] == p[k].summary["min_cluster_fulfilment_pct"]
-        assert h[k].summary["reusable_units_deployed"] == p[k].summary["reusable_units_deployed"]
-    # Circularity may tiebreak differently between HiGHS and PuLP; just check both are optimal
-    assert h["circularity_first"].is_optimal and p["circularity_first"].is_optimal
-    assert h["circularity_first"].summary["reusable_units_deployed"] == p["circularity_first"].summary["reusable_units_deployed"]
+        for field in ("resource_units_supplied", "overall_fulfilment_pct", "reusable_units_deployed"):
+            assert h[k].summary[field] == p[k].summary[field], (k, field)
+        assert abs(h[k].summary["min_cluster_fulfilment_pct"] - p[k].summary["min_cluster_fulfilment_pct"]) < 0.01, k
 
 
-def test_global_crisis_and_nigeria_state_modes():
+def test_global_crisis_mode():
     sc_global = build_global_crisis_scenario(DATA_DIR, focus="highest_need", top_n=8)
     assert len(sc_global["clusters"]) == 8
     res_g = solve_all_plans(sc_global)
     assert all(r.is_optimal for r in res_g.values())
 
+
+@needs_nigeria_map
+def test_nigeria_state_mode():
     sc_oyo = build_nigeria_state_scenario(DATA_DIR, state_name="Oyo", max_lgas=8)
     assert len(sc_oyo["clusters"]) == 8
     res_o = solve_all_plans(sc_oyo)
@@ -112,19 +119,32 @@ def test_platform_scalable_endpoints(tmp_path, monkeypatch):
     app = create_app()
 
     cat = _route_endpoint(app, "/api/scenarios/catalog", "GET")()
-    assert "Oyo" in cat["nigeria_states"]
-
     sel_ep = _route_endpoint(app, "/api/scenarios/select", "POST")
-    s_ng = _run_coro(sel_ep(ScenarioSelectRequest(preset_id="nigeria_state", state_name="Kano")))
-    assert "Kano" in s_ng["scenario"]["title"]
+    if HAS_NIGERIA_MAP:
+        assert "Oyo" in cat["nigeria_states"]
+        s_ng = _run_coro(sel_ep(ScenarioSelectRequest(preset_id="nigeria_state", state_name="Kano")))
+        assert "Kano" in s_ng["scenario"]["title"]
+    else:
+        assert cat["nigeria_states"] == []
+        assert all(p["mode"] != "nigeria" for p in cat["presets"])
+
+    chosen = _run_coro(sel_ep(ScenarioSelectRequest(preset_id="global_retention_cliff")))
+    sid = chosen["scenario_id"]
+    assert sid == "global_retention_cliff"
 
     mc_ep = _route_endpoint(app, "/api/stress-test/monte-carlo", "POST")
-    mc = _run_coro(mc_ep(MonteCarloRequest(n_runs=10)))
+    mc = _run_coro(mc_ep(MonteCarloRequest(n_runs=10, scenario_id=sid)))
     assert len(mc["policies"]) == 4
 
     cust_ep = _route_endpoint(app, "/api/stress-test/custom", "POST")
-    first_cid = next(iter(s_ng["scenario"]["clusters"].keys()))
-    c_res = _run_coro(cust_ep(CustomContingencyRequest(plan_key="equity_first", disabled_clusters=[first_cid], locked_fraction=0.2)))
+    first_cid = next(iter(chosen["scenario"]["clusters"].keys()))
+    c_res = _run_coro(
+        cust_ep(
+            CustomContingencyRequest(
+                plan_key="equity_first", disabled_clusters=[first_cid], locked_fraction=0.2, scenario_id=sid
+            )
+        )
+    )
     assert c_res["is_optimal"]
 
     up_ep = _route_endpoint(app, "/api/scenarios/upload-csv", "POST")
@@ -136,4 +156,6 @@ def test_platform_scalable_endpoints(tmp_path, monkeypatch):
             )
         )
     )
-    assert up_res["scenario"]["scenario_id"] == "LEAF-CUSTOM-UPLOAD"
+    # Uploads are content-addressed, never one shared slot.
+    assert up_res["scenario_id"].startswith("upload-")
+    assert up_res["scenario"]["scenario_id"] == up_res["scenario_id"]

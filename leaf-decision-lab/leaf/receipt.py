@@ -23,6 +23,8 @@ def build_decision_receipt(
     if not chosen.is_optimal:
         raise ValueError(f"Cannot issue receipt for non-optimal plan: {chosen.error_message}")
 
+    provenance = scenario.get("provenance") or {}
+
     comparisons = {}
     for k, res in all_results.items():
         if not res.is_optimal:
@@ -31,8 +33,8 @@ def build_decision_receipt(
         comparisons[k] = {
             "plan_name": res.plan.name,
             "delta_vs_selected": {
-                "avg_cell_fulfilment_pct": round(
-                    res.summary["avg_cell_fulfilment_pct"] - chosen.summary["avg_cell_fulfilment_pct"], 2
+                "overall_fulfilment_pct": round(
+                    res.summary["overall_fulfilment_pct"] - chosen.summary["overall_fulfilment_pct"], 2
                 ),
                 "min_cluster_fulfilment_pct": round(
                     res.summary["min_cluster_fulfilment_pct"] - chosen.summary["min_cluster_fulfilment_pct"], 2
@@ -52,10 +54,12 @@ def build_decision_receipt(
         "receipt_version": "1.0",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "scenario_id": scenario["scenario_id"],
+        "scenario_title": scenario.get("title", scenario["scenario_id"]),
         "scenario_classification": scenario.get("classification", "Illustrative"),
         "budget": {
             "amount": scenario["budget"],
             "currency": scenario.get("currency", "NGN"),
+            "currency_symbol": scenario.get("currency_symbol", "₦"),
             "classification": "Illustrative",
         },
         "selected_policy": {
@@ -71,12 +75,19 @@ def build_decision_receipt(
         "constraint_checks": chosen.constraint_checks,
         "alternative_plan_comparison": comparisons,
         "data_provenance": {
-            "illustrative_inputs": "Clusters, unit demands, unit costs, reusable stock, eligibility rules, and budget.",
+            "illustrative_inputs": (
+                "; ".join(provenance["illustrative_inputs"])
+                if provenance.get("illustrative_inputs")
+                else "Clusters, unit demands, unit costs, reusable stock, eligibility rules, and budget."
+            ),
+            "scenario_derivation": provenance.get("derivation", []),
+            "scenario_country": provenance.get("country"),
             "sourced_context": evidence.get("indicators", []) if evidence else [],
             "derived_outputs": "Optimiser allocations, fulfilment percentages, spending, reuse utilisation, and unmet demand.",
         },
         "known_limitations": [
-            "School-cluster inputs are illustrative planning assumptions, not actual Oyo State school records.",
+            *provenance.get("limitations", []),
+            "School-cluster inputs are planning assumptions, not verified school records.",
             "Resource units supplied are not equated with unique learners covered because a learner may receive multiple SKUs.",
             "No causal learning-outcome or dropout-reduction effect is predicted by this optimiser.",
             "Requires local budget authority and physical stock verification before any real-world commitment.",
@@ -104,7 +115,9 @@ def receipt_to_csv(chosen: PlanResult) -> str:
 def receipt_to_html(receipt: Dict[str, Any]) -> str:
     s = receipt["derived_summary"]
     pol = receipt["selected_policy"]
-    cur = "₦" if receipt["budget"]["currency"] == "NGN" else receipt["budget"]["currency"] + " "
+    cur = receipt["budget"].get("currency_symbol") or (
+        "₦" if receipt["budget"]["currency"] == "NGN" else receipt["budget"]["currency"] + " "
+    )
     rows_html = ""
     for r in receipt["allocation_plan"]:
         rows_html += (
@@ -138,7 +151,7 @@ th {{ background: #f3f4f6; }}
 <h2>Derived Summary</h2>
 <ul>
 <li>Resource units supplied: <strong>{s['resource_units_supplied']} / {s['total_demand_units']}</strong> ({s['overall_fulfilment_pct']}%)</li>
-<li>Average cluster-SKU fulfilment: <strong>{s['avg_cell_fulfilment_pct']}%</strong> | Lowest cluster score: <strong>{s['min_cluster_fulfilment_pct']}%</strong></li>
+<li>Lowest cluster (kits delivered / kits requested): <strong>{s['min_cluster_fulfilment_pct']}%</strong></li>
 <li>Reusable units deployed: <strong>{s['reusable_units_deployed']} / {s['total_reusable_stock']}</strong> ({s['reuse_stock_utilization_pct']}%)</li>
 <li>Total spend: <strong>{cur}{s['total_spend']:,}</strong> (New: {cur}{s['new_procurement_cost']:,} | Reuse: {cur}{s['reuse_transfer_cost']:,} | Avoided procurement: {cur}{s['avoided_procurement_cost']:,})</li>
 </ul>

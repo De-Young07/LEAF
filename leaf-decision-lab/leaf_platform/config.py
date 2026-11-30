@@ -9,6 +9,15 @@ class Settings(BaseSettings):
 
     app_debug: bool = True
     runtime_db_path: str = "runtime/leaf_command.db"
+
+    # Scenario shown first. "country-<ISO3>" builds from the hackathon data
+    # (e.g. country-MOZ). Others: global_highest_need (default), global_retention_cliff, demo.
+    default_scenario_id: str = "global_highest_need"
+    max_uploaded_scenarios: int = 50
+    max_upload_bytes: int = 300_000
+    # Wall-clock budget for a robustness run. It stops early and says so,
+    # instead of timing out on a small host.
+    monte_carlo_time_budget_s: float = 20.0
     groq_api_key: str = ""
     groq_model: str = "llama-3.3-70b-versatile"
     groq_timeout_seconds: float = 20.0

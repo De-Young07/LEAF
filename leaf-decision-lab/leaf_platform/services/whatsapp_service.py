@@ -23,7 +23,7 @@ class WhatsAppService:
             f"Policy: *{run['plan_name']}*\n"
             f"Resource units planned: *{s['resource_units_supplied']}*\n"
             f"Reusable units: *{s['reusable_units_deployed']}*\n"
-            f"Planned spend: *₦{s['total_spend']:,}*\n"
+            f"Planned spend: *{run.get('currency_symbol', '₦')}{s['total_spend']:,}*\n"
             f"Unmet requests: *{s['unmet_demand_units']}*\n\n"
             f"Next action: verify stock condition, destination eligibility, and receipt before dispatch.\n\n"
             f"_Demo scenario only. This message is not an authorisation to allocate public resources._"

@@ -12,7 +12,7 @@ SYSTEM_GUARDRAIL = (
     "You are LEAF Evidence Copilot, a strict read-only explainer for an operations-research "
     "education resource allocation platform. Rules: "
     "(1) Only cite numbers, cluster names, and constraints present in the provided Decision Receipt JSON. "
-    "(2) Never invent statistics, school outcomes, or Oyo State claims. "
+    "(2) Never invent statistics, school outcomes, or claims about real schools or places. "
     "(3) Never suggest overriding the MILP solver or changing allocations. "
     "(4) Keep answers concise (3-5 sentences) and explicitly note data limitations when relevant."
 )
@@ -70,7 +70,9 @@ class EvidenceAIService:
         receipt = run["receipt"]
         limitations = receipt.get("known_limitations", [])
 
-        cur = "₦" if receipt.get("budget", {}).get("currency", "NGN") == "NGN" else "$"
+        cur = receipt.get("budget", {}).get("currency_symbol") or (
+            "₦" if receipt.get("budget", {}).get("currency", "NGN") == "NGN" else "$"
+        )
         fallback_text = (
             f"{run['plan_name']} supplied {summary['resource_units_supplied']} resource units "
             f"({summary['avg_cell_fulfilment_pct']}% avg cell fulfilment, {summary['min_cluster_fulfilment_pct']}% min cluster score), "
@@ -115,7 +117,9 @@ class EvidenceAIService:
             )
             llm_text = self._call_groq(prompt)
 
-        cur = "₦" if receipt.get("budget", {}).get("currency", "NGN") == "NGN" else "$"
+        cur = receipt.get("budget", {}).get("currency_symbol") or (
+            "₦" if receipt.get("budget", {}).get("currency", "NGN") == "NGN" else "$"
+        )
         fallback_answer = (
             f"Based on the {run['plan_name']} receipt: primary objective is "
             f"'{receipt['selected_policy']['primary_objective']}'. "

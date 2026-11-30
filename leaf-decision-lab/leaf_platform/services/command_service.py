@@ -1,28 +1,52 @@
 from __future__ import annotations
 
 import json
+import threading
+from collections import OrderedDict
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable, Hashable
 
-from leaf.optimizer import load_scenario, solve_all_plans
+from leaf.optimizer import solve_all_plans
 from leaf.receipt import build_decision_receipt
-from leaf.scenarios import (
-    build_global_crisis_scenario,
-    build_nigeria_state_scenario,
-    list_scenario_catalog,
-    parse_csv_scenario,
-)
 from leaf.stress_test import (
     run_custom_contingency,
     run_monte_carlo_robustness,
     run_stress_tests,
 )
+from leaf_platform.services.scenario_registry import ScenarioRegistry
+
+
+class _LruCache:
+    """Small thread-safe cache so repeated requests do not re-solve the MILPs."""
+
+    def __init__(self, max_items: int):
+        self._items: OrderedDict[Hashable, Any] = OrderedDict()
+        self._max_items = max_items
+        self._lock = threading.Lock()
+
+    def get_or_compute(self, key: Hashable, compute: Callable[[], Any]) -> Any:
+        with self._lock:
+            if key in self._items:
+                self._items.move_to_end(key)
+                return self._items[key]
+        value = compute()  # solve outside the lock; a duplicate solve is harmless
+        with self._lock:
+            self._items[key] = value
+            self._items.move_to_end(key)
+            while len(self._items) > self._max_items:
+                self._items.popitem(last=False)
+        return value
 
 
 class CommandService:
-    """Owns deterministic scenario runs. No AI method can alter this output."""
+    """Owns deterministic scenario runs. No AI method can alter this output.
 
-    # Deliberately fictional coordinates for the demo world, never Oyo locations.
+    Every method takes a scenario id and resolves it through the registry. The
+    service holds no "current scenario", so visitors cannot affect each other.
+    Omitting the id uses the registry's default scenario.
+    """
+
+    # Deliberately fictional coordinates for the demo world, never real locations.
     DEMO_COORDINATES = {
         "A": [3.35, 7.65],
         "B": [3.55, 7.82],
@@ -30,92 +54,53 @@ class CommandService:
         "HUB": [3.57, 7.70],
     }
 
-    def __init__(self, scenario_path: Path, evidence_path: Path):
-        self.scenario_path = scenario_path
-        self.evidence_path = evidence_path
-        self.data_dir = scenario_path.parent
+    def __init__(self, registry: ScenarioRegistry, evidence_path: Path, cache_size: int = 32):
+        self.registry = registry
+        self.data_dir = registry.data_dir
         self.geospatial_dir = self.data_dir / "geospatial"
         self.evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
-        # Default to real Global Highest-Need Crisis data; falls back to demo_scenario.json if base CSVs missing
-        try:
-            self.scenario = build_global_crisis_scenario(self.data_dir, focus="highest_need", top_n=8)
-        except FileNotFoundError:
-            self.scenario = load_scenario(scenario_path)
-        self._results = None
-        self._stress_cache: dict[str, dict[str, Any]] = {}
-        self._mc_cache: dict[str, Any] | None = None
+        self._plans = _LruCache(cache_size)
+        self._stress = _LruCache(cache_size * 4)
+        self._monte_carlo = _LruCache(cache_size)
 
     def catalog(self) -> dict[str, Any]:
-        return list_scenario_catalog(self.data_dir)
+        return self.registry.catalog()
 
-    def _set_scenario(self, new_scenario: dict[str, Any]) -> dict[str, Any]:
-        self.scenario = new_scenario
-        self._results = None
-        self._stress_cache = {}
-        self._mc_cache = None
-        return self.summary()
+    def all_plans(self, scenario_id: str | None = None):
+        sid = self.registry.resolve_id(scenario_id)
+        scenario = self.registry.get(sid)
+        return self._plans.get_or_compute(sid, lambda: solve_all_plans(scenario))
 
-    def select_scenario(
-        self,
-        preset_id: str,
-        state_name: str = "Oyo",
-        budget: int | None = None,
-    ) -> dict[str, Any]:
-        if preset_id == "global_highest_need":
-            sc = build_global_crisis_scenario(
-                self.data_dir, focus="highest_need", top_n=8, budget_usd=budget or 30_000_000
-            )
-        elif preset_id == "global_retention_cliff":
-            sc = build_global_crisis_scenario(
-                self.data_dir, focus="retention_cliff", top_n=8, budget_usd=budget or 30_000_000
-            )
-        elif preset_id == "nigeria_state":
-            sc = build_nigeria_state_scenario(
-                self.data_dir, state_name=state_name, max_lgas=10, budget_ngn=budget or 120_000_000
-            )
-        elif preset_id == "demo_3x3":
-            sc = load_scenario(self.scenario_path)
-            if budget is not None:
-                sc["budget"] = int(budget)
-        else:
-            raise ValueError(f"Unknown scenario preset: {preset_id}")
-        return self._set_scenario(sc)
-
-    def upload_csv_scenario(
-        self,
-        csv_text: str,
-        budget: int,
-        currency_symbol: str = "₦",
-        title: str = "Custom Uploaded Scenario",
-    ) -> dict[str, Any]:
-        sc = parse_csv_scenario(csv_text, budget=budget, currency_symbol=currency_symbol, title=title)
-        return self._set_scenario(sc)
-
-    def all_plans(self):
-        if self._results is None:
-            self._results = solve_all_plans(self.scenario)
-        return self._results
-
-    def summary(self) -> dict[str, Any]:
+    def summary(self, scenario_id: str | None = None) -> dict[str, Any]:
+        sid = self.registry.resolve_id(scenario_id)
+        scenario = self.registry.get(sid)
         return {
-            "scenario": self.scenario,
-            "provenance": self.scenario.get("classification", "Sourced + Parameterized"),
-            "warning": self.scenario.get("description", ""),
+            "scenario_id": sid,
+            "scenario": scenario,
+            "provenance": scenario.get("classification", "Sourced + Parameterized"),
+            "warning": scenario.get("description", ""),
             "plans": {
                 key: result.summary if result.is_optimal else {"status": result.status, "error": result.error_message}
-                for key, result in self.all_plans().items()
+                for key, result in self.all_plans(sid).items()
             },
         }
 
-    def run(self, plan_key: str, reviewer_name: str = "Pending human approval") -> dict[str, Any]:
-        results = self.all_plans()
+    def run(
+        self,
+        plan_key: str,
+        reviewer_name: str = "Pending human approval",
+        scenario_id: str | None = None,
+    ) -> dict[str, Any]:
+        sid = self.registry.resolve_id(scenario_id)
+        scenario = self.registry.get(sid)
+        results = self.all_plans(sid)
         if plan_key not in results:
             raise KeyError(f"Unknown plan: {plan_key}")
         chosen = results[plan_key]
         if not chosen.is_optimal:
-            return {"status": chosen.status, "error": chosen.error_message}
+            return {"status": chosen.status, "error": chosen.error_message, "scenario_id": sid}
         receipt = build_decision_receipt(
-            scenario=self.scenario,
+            scenario=scenario,
             selected_plan_key=plan_key,
             all_results=results,
             evidence=self.evidence,
@@ -124,17 +109,20 @@ class CommandService:
         )
         return {
             "status": "optimal",
+            "scenario_id": sid,
+            "currency_symbol": scenario.get("currency_symbol", "₦"),
             "plan_key": plan_key,
             "plan_name": chosen.plan.name,
             "summary": chosen.summary,
             "allocation": chosen.allocation_df.to_dict(orient="records"),
             "receipt": receipt,
-            "simulation": self.simulation_events(plan_key),
+            "simulation": self.simulation_events(plan_key, sid),
         }
 
-    def map_layers(self) -> dict[str, Any]:
+    def map_layers(self, scenario_id: str | None = None) -> dict[str, Any]:
+        scenario = self.registry.get(scenario_id)
         features = []
-        for idx, (cluster_id, cluster) in enumerate(self.scenario["clusters"].items()):
+        for idx, (cluster_id, cluster) in enumerate(scenario["clusters"].items()):
             lon, lat = self.DEMO_COORDINATES.get(cluster_id, [3.4 + idx * 0.15, 7.6 + (idx % 3) * 0.1])
             features.append({
                 "type": "Feature",
@@ -191,8 +179,8 @@ class CommandService:
             "limitation": "These crowd-sourced facility anchors do not prove current school operation, enrolment, inventory, need, or allocation eligibility.",
         }
 
-    def simulation_events(self, plan_key: str) -> list[dict[str, Any]]:
-        result = self.all_plans()[plan_key]
+    def simulation_events(self, plan_key: str, scenario_id: str | None = None) -> list[dict[str, Any]]:
+        result = self.all_plans(scenario_id)[plan_key]
         if not result.is_optimal:
             return []
         events = []
@@ -212,12 +200,17 @@ class CommandService:
             })
         return events
 
-    def stress_test(self, plan_key: str) -> dict[str, Any]:
-        if plan_key not in self.all_plans():
+    def _checked(self, plan_key: str, scenario_id: str | None) -> tuple[str, dict[str, Any]]:
+        sid = self.registry.resolve_id(scenario_id)
+        scenario = self.registry.get(sid)
+        if plan_key not in self.all_plans(sid):
             raise KeyError(f"Unknown plan: {plan_key}")
-        if plan_key not in self._stress_cache:
-            self._stress_cache[plan_key] = run_stress_tests(self.scenario, plan_key)
-        return self._stress_cache[plan_key]
+        return sid, scenario
+
+    def stress_test(self, plan_key: str, scenario_id: str | None = None) -> dict[str, Any]:
+        sid, scenario = self._checked(plan_key, scenario_id)
+        result = self._stress.get_or_compute((sid, plan_key), lambda: run_stress_tests(scenario, plan_key))
+        return {**result, "scenario_id": sid, "currency_symbol": scenario.get("currency_symbol", "₦")}
 
     def custom_contingency(
         self,
@@ -228,11 +221,14 @@ class CommandService:
         demand_multiplier: float = 1.0,
         disabled_clusters: list[str] | None = None,
         locked_fraction: float = 0.0,
+        scenario_id: str | None = None,
     ) -> dict[str, Any]:
-        if plan_key not in self.all_plans():
-            raise KeyError(f"Unknown plan: {plan_key}")
-        return run_custom_contingency(
-            self.scenario,
+        sid, scenario = self._checked(plan_key, scenario_id)
+        unknown = [c for c in (disabled_clusters or []) if c not in scenario["clusters"]]
+        if unknown:
+            raise KeyError(f"Unknown cluster(s) for this scenario: {', '.join(unknown)}")
+        result = run_custom_contingency(
+            scenario,
             plan_key=plan_key,
             budget_multiplier=budget_multiplier,
             stock_multiplier=stock_multiplier,
@@ -241,8 +237,18 @@ class CommandService:
             disabled_clusters=disabled_clusters,
             locked_fraction=locked_fraction,
         )
+        return {**result, "scenario_id": sid}
 
-    def monte_carlo(self, n_runs: int = 30) -> dict[str, Any]:
-        if self._mc_cache is None or self._mc_cache.get("n_runs") != n_runs:
-            self._mc_cache = run_monte_carlo_robustness(self.scenario, n_runs=n_runs)
-        return self._mc_cache
+    def monte_carlo(
+        self,
+        n_runs: int = 12,
+        scenario_id: str | None = None,
+        time_budget_s: float | None = None,
+    ) -> dict[str, Any]:
+        sid = self.registry.resolve_id(scenario_id)
+        scenario = self.registry.get(sid)
+        result = self._monte_carlo.get_or_compute(
+            (sid, n_runs),
+            lambda: run_monte_carlo_robustness(scenario, n_runs=n_runs, time_budget_s=time_budget_s),
+        )
+        return {**result, "scenario_id": sid}

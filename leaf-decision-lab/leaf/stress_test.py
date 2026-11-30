@@ -1,6 +1,7 @@
 """Decision Stress Testing, Mid-Cycle Contingency Recovery, and Monte Carlo Robustness."""
 
 import copy
+import time
 from typing import Any, Dict, List, Optional, Set, Tuple
 import numpy as np
 
@@ -59,7 +60,13 @@ def apply_shock(
     shocked = copy.deepcopy(scenario)
     shocked["budget"] = int(round(float(scenario["budget"]) * budget_multiplier))
     for s_info in shocked["skus"].values():
-        s_info["reusable_stock"] = int(round(int(s_info["reusable_stock"]) * stock_multiplier))
+        if s_info.get("stock_by_cluster") is not None:
+            s_info["stock_by_cluster"] = {
+                c_id: int(round(int(units) * stock_multiplier)) for c_id, units in s_info["stock_by_cluster"].items()
+            }
+            s_info["reusable_stock"] = sum(s_info["stock_by_cluster"].values())
+        else:
+            s_info["reusable_stock"] = int(round(int(s_info["reusable_stock"]) * stock_multiplier))
         s_info["reuse_cost"] = int(round(int(s_info["reuse_cost"]) * reuse_cost_multiplier))
     for c_info in shocked["clusters"].values():
         for s_id, dem in c_info["demand"].items():
@@ -117,9 +124,13 @@ def run_stress_tests(
                 "status": res.status,
                 "is_optimal": True,
                 "classification": "Derived",
+                "shocked_budget": shocked_sc["budget"],
                 "summary": rs,
                 "deltas": {
                     "units_supplied": rs["resource_units_supplied"] - base_s["resource_units_supplied"],
+                    "overall_fulfilment_pp": round(
+                        rs["overall_fulfilment_pct"] - base_s["overall_fulfilment_pct"], 2
+                    ),
                     "avg_cell_fulfilment_pp": round(
                         rs["avg_cell_fulfilment_pct"] - base_s["avg_cell_fulfilment_pct"], 2
                     ),
@@ -208,6 +219,7 @@ def run_custom_contingency(
         "allocation": res.allocation_df.to_dict(orient="records"),
         "deltas": {
             "units_supplied": rs["resource_units_supplied"] - base_s["resource_units_supplied"],
+            "overall_fulfilment_pp": round(rs["overall_fulfilment_pct"] - base_s["overall_fulfilment_pct"], 2),
             "avg_cell_fulfilment_pp": round(rs["avg_cell_fulfilment_pct"] - base_s["avg_cell_fulfilment_pct"], 2),
             "min_cluster_fulfilment_pp": round(
                 rs["min_cluster_fulfilment_pct"] - base_s["min_cluster_fulfilment_pct"], 2
@@ -218,13 +230,24 @@ def run_custom_contingency(
     }
 
 
+# Bulk runs cap each solver stage tightly and always finish a few trials.
+BULK_STAGE_TIME_LIMIT = 0.5
+MIN_TRIALS_BEFORE_STOPPING = 3
+
+
 def run_monte_carlo_robustness(
     scenario: Dict[str, Any],
-    n_runs: int = 30,
+    n_runs: int = 12,
     seed: int = 42,
     equity_floor_pct: float = 40.0,
+    time_budget_s: Optional[float] = None,
 ) -> Dict[str, Any]:
-    """Evaluate all 4 policies across N randomized shock combinations (HiGHS speed)."""
+    """Evaluate all 4 policies against the same N random shock combinations.
+
+    Trials are solved one at a time across every policy, so if time_budget_s
+    runs out, each policy has still faced exactly the same completed trials.
+    The result says how many trials finished ("trials") out of those requested.
+    """
     rng = np.random.default_rng(seed)
     c_ids = list(scenario["clusters"].keys())
 
@@ -237,48 +260,56 @@ def run_monte_carlo_robustness(
         dis = {str(rng.choice(c_ids))} if (len(c_ids) >= 3 and rng.random() < 0.25) else set()
         trials.append((apply_shock(scenario, b_m, s_m, r_m, d_m), dis))
 
-    policy_stats: Dict[str, Any] = {}
-    for p_key, spec in PLANS.items():
-        avg_fulfils: List[float] = []
-        min_clusters: List[float] = []
-        reuses: List[int] = []
-        infeasible = 0
-        survived = 0
-
-        for sc_t, dis in trials:
-            res = solve_plan(sc_t, p_key, disabled_clusters=dis)
+    stats = {
+        p_key: {"fulfil": [], "floor": [], "reuse": [], "infeasible": 0, "survived": 0} for p_key in PLANS
+    }
+    started = time.monotonic()
+    completed = 0
+    for sc_t, dis in trials:
+        out_of_time = time_budget_s is not None and (time.monotonic() - started) > time_budget_s
+        if out_of_time and completed >= MIN_TRIALS_BEFORE_STOPPING:
+            break
+        for p_key in PLANS:
+            res = solve_plan(sc_t, p_key, disabled_clusters=dis, time_limit=BULK_STAGE_TIME_LIMIT)
+            st = stats[p_key]
             if not res.is_optimal:
-                infeasible += 1
+                st["infeasible"] += 1
                 continue
-            avg_f = res.summary["avg_cell_fulfilment_pct"]
-            # Check active cluster floor
+            # Floor among the clusters that can still be reached
             active_scores = [
                 v for cid, v in res.summary["cluster_fulfilment_pct"].items() if cid not in dis
             ] or list(res.summary["cluster_fulfilment_pct"].values())
             min_c = min(active_scores)
-            avg_fulfils.append(avg_f)
-            min_clusters.append(min_c)
-            reuses.append(res.summary["reusable_units_deployed"])
+            st["fulfil"].append(res.summary["overall_fulfilment_pct"])
+            st["floor"].append(min_c)
+            st["reuse"].append(res.summary["reusable_units_deployed"])
             if min_c >= equity_floor_pct:
-                survived += 1
+                st["survived"] += 1
+        completed += 1
 
+    policy_stats: Dict[str, Any] = {}
+    for p_key, spec in PLANS.items():
+        st = stats[p_key]
+        fulfil = st["fulfil"]
         policy_stats[p_key] = {
             "plan_name": spec.name,
-            "trials": n_runs,
-            "feasible_count": len(avg_fulfils),
-            "infeasible_count": infeasible,
-            "survival_rate_pct": round(survived / n_runs * 100.0, 1),
-            "mean_fulfilment_pct": round(float(np.mean(avg_fulfils)), 2) if avg_fulfils else 0.0,
-            "p10_fulfilment_pct": round(float(np.percentile(avg_fulfils, 10)), 2) if avg_fulfils else 0.0,
-            "p50_fulfilment_pct": round(float(np.percentile(avg_fulfils, 50)), 2) if avg_fulfils else 0.0,
-            "p90_fulfilment_pct": round(float(np.percentile(avg_fulfils, 90)), 2) if avg_fulfils else 0.0,
-            "mean_min_cluster_pct": round(float(np.mean(min_clusters)), 2) if min_clusters else 0.0,
-            "mean_reuse_units": round(float(np.mean(reuses)), 1) if reuses else 0.0,
+            "trials": completed,
+            "feasible_count": len(fulfil),
+            "infeasible_count": st["infeasible"],
+            "survival_rate_pct": round(st["survived"] / completed * 100.0, 1) if completed else 0.0,
+            "mean_fulfilment_pct": round(float(np.mean(fulfil)), 2) if fulfil else 0.0,
+            "p10_fulfilment_pct": round(float(np.percentile(fulfil, 10)), 2) if fulfil else 0.0,
+            "p50_fulfilment_pct": round(float(np.percentile(fulfil, 50)), 2) if fulfil else 0.0,
+            "p90_fulfilment_pct": round(float(np.percentile(fulfil, 90)), 2) if fulfil else 0.0,
+            "mean_min_cluster_pct": round(float(np.mean(st["floor"])), 2) if st["floor"] else 0.0,
+            "mean_reuse_units": round(float(np.mean(st["reuse"])), 1) if st["reuse"] else 0.0,
         }
 
     return {
         "classification": "Derived",
-        "n_runs": n_runs,
+        "n_runs": completed,
+        "trials_requested": n_runs,
+        "stopped_early": completed < n_runs,
         "equity_floor_pct": equity_floor_pct,
         "policies": policy_stats,
     }

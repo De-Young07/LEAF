@@ -116,7 +116,7 @@ st.caption(
 
 policy_options = {
     "equity_first": "Equity First — Prioritise the least-served school cluster (maximin floor)",
-    "coverage_first": "Coverage First — Maximise average request fulfilment across all 9 cells",
+    "coverage_first": "Coverage First — Deliver the most kits overall",
     "circularity_first": "Circularity First — Deploy all eligible reusable inventory first",
 }
 
@@ -157,9 +157,9 @@ if st.session_state["duel_run"]:
 
     m1, m2, m3, m4 = st.columns(4)
     m1.metric(
-        "Avg Request Fulfilment",
-        f"{s['avg_cell_fulfilment_pct']:.1f}%",
-        help="Mean fulfilment across the 9 cluster-SKU combinations. Units supplied are not equated with unique learners.",
+        "Requests Filled",
+        f"{s['overall_fulfilment_pct']:.1f}%",
+        help="Kits delivered as a share of kits requested. Units supplied are not equated with unique learners.",
     )
     m2.metric(
         "Reusable Units Deployed",
@@ -187,7 +187,7 @@ if st.session_state["duel_run"]:
             {
                 "Plan": ("★ " if k == selected_key else "") + res.plan.name,
                 "Units Supplied": rs["resource_units_supplied"],
-                "Avg Cell Fulfilment (%)": rs["avg_cell_fulfilment_pct"],
+                "Requests Filled (%)": rs["overall_fulfilment_pct"],
                 "Min Cluster Score (%)": rs["min_cluster_fulfilment_pct"],
                 "Reusable Units": rs["reusable_units_deployed"],
                 "Total Spend": f"{cur}{rs['total_spend']:,}",
