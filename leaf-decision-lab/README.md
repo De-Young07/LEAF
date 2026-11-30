@@ -68,7 +68,7 @@ Every request names the scenario it is about, so visitors never affect each othe
 | **Benchmark** | `demo` | Illustrative 3-cluster example | Everything |
 | **Your own data** | `upload-<hash>` | CSV you upload | Not verified |
 
-Each scenario carries a `provenance` block that separates what comes from the data from what is assumed. The Evidence tab and the receipt read it.
+Each scenario carries a `provenance` block that separates what comes from the data from what is assumed. The page (kit cards, “What is real, what is assumed”) and the receipt read it.
 
 Nigeria cannot be chosen as a country profile: the hackathon files have no secondary enrolment rows for it. The app says so and points to the CSV upload.
 
@@ -137,7 +137,7 @@ Optional settings (`.env`): `GROQ_API_KEY` for the AI explainer, `DEFAULT_SCENAR
 ## Data provenance and guardrails
 
 - **Sourced:** out-of-school numbers, net enrolment and learning-adjusted years from UNESCO UIS and the World Bank via Our World in Data (the hackathon datasets).
-- **Optional open map data:** Nigeria LGA boundaries from geoBoundaries and facility points from the Humanitarian OpenStreetMap Team. The copies in `data/geospatial/` were prepared for an earlier project and are reused here as map context and facility counts only. The Nigeria state mode and the Map tab appear only when that folder is present; without it they switch themselves off and everything else works.
+- **Optional open map data:** Nigeria LGA boundaries from geoBoundaries and facility points from the Humanitarian OpenStreetMap Team. The copies in `data/geospatial/` were prepared for an earlier project and are reused here as map context and facility counts only. The Nigeria state mode and the map panel appear only when that folder is present; without it they switch themselves off and everything else works.
 - **Assumed:** unit costs, scales, reusable stock, pilot sizes and budgets. Each scenario lists its own.
 - **Derived:** allocations, needs met, savings and stress-test results, computed by the solver and verified after every solve.
 - **Guardrails:** kits supplied are not unique learners; LEAF does not predict learning outcomes; a person approves every plan; the AI explainer can describe a plan but cannot change it.

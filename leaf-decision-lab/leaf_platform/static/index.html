@@ -2,477 +2,620 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>LEAF Decision Lab</title>
-  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LEAF · Learning Equity &amp; Asset Flow</title>
+  <meta name="description" content="LEAF shows where school resources are being lost and lets an education planner test how a fixed budget should be spent there.">
+  <meta name="theme-color" content="#1F5F4A">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%231F5F4A'/%3E%3Cpath d='M6 18c0-7 4.5-11 12-12-1 7.5-5 12-12 12zM6 18l6.5-6.5' fill='none' stroke='%23F2B441' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
+    /* ---------- Design tokens ---------- */
     :root {
-      --bg: #071916;
-      --panel: #0e2924;
-      --soft: #13352f;
-      --ink: #f0fdf9;
-      --muted: #9bc2b7;
-      --line: #214c43;
-      --lime: #86efac;
-      --gold: #fcd34d;
-      --danger: #fca5a5;
+      --paper: #FBF8F1;        /* page background */
+      --surface: #FFFFFF;      /* cards */
+      --line: #E4DFD3;         /* borders */
+      --line-strong: #B9B2A2;  /* control borders */
+      --track: #F1ECE0;        /* empty part of a bar */
+      --ink: #1D2B28;          /* main text */
+      --ink-2: #3A4744;        /* body text on cards */
+      --muted: #55625E;        /* secondary text */
+      --green: #1F5F4A;        /* primary actions, header */
+      --green-dark: #123B2E;
+      --green-deep: #174A39;
+      --green-soft: #E3F1EA;   /* selected rows, "from the data" tags */
+      --on-green: #FFFFFF;
+      --on-green-muted: #CFE6DB;
+      --amber: #F2B441;        /* logo accent only, never text */
+      --amber-soft: #FCEFD0;   /* assumption tags, warnings */
+      --amber-ink: #5C3B00;
+      --met: #2B5FA8;          /* needs met (bars) */
+      --unmet: #C2571A;        /* drop-off, shortfall (bars) */
+      --unmet-ink: #A8470F;
+      --danger-ink: #8A1C1C;
+      --danger-soft: #FDECEC;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --font-body: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --font-head: 'Lexend', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --nav-h: 54px;
     }
-    * { box-sizing: border-box; }
+
+    /* ---------- Base ---------- */
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-h) + 16px); }
     body {
       margin: 0;
-      background: var(--bg);
+      background: var(--paper);
       color: var(--ink);
-      font: 13.5px/1.45 Inter, system-ui, -apple-system, sans-serif;
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-text-size-adjust: 100%;
     }
-    header {
-      padding: 12px 22px;
-      border-bottom: 1px solid var(--line);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      background: #0a201c;
+    h1, h2, h3, .num { font-family: var(--font-head); }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(26px, 4vw, 34px); line-height: 1.2; font-weight: 600; max-width: 820px; }
+    h2 { font-size: clamp(21px, 3vw, 24px); line-height: 1.25; font-weight: 600; }
+    h3 { font-size: 19px; line-height: 1.3; font-weight: 600; }
+    a { color: var(--green); }
+    a:hover { color: var(--green-dark); }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    :focus-visible { outline: 3px solid var(--met); outline-offset: 2px; border-radius: 4px; }
+    [hidden] { display: none !important; }
+    .visually-hidden {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
-    .pill {
-      display: inline-block;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      background: rgba(134, 239, 172, 0.14);
-      color: var(--lime);
-      border: 1px solid rgba(134, 239, 172, 0.3);
+    .skip-link {
+      position: absolute; left: 12px; top: -60px; z-index: 100;
+      background: var(--surface); color: var(--green-dark); padding: 10px 16px;
+      border-radius: var(--radius-sm); border: 2px solid var(--green); font-weight: 700;
     }
-    .shell {
-      display: grid;
-      grid-template-columns: 270px minmax(0, 1fr);
-      gap: 16px;
-      padding: 16px 20px;
-      align-items: start;
+    .skip-link:focus { top: 12px; }
+
+    /* ---------- Header and step navigation ---------- */
+    .app-header {
+      background: var(--green); color: var(--on-green);
+      padding: 16px clamp(16px, 4vw, 32px);
+      display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; justify-content: space-between;
     }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 14px;
+    .brand { display: flex; gap: 12px; align-items: center; }
+    .brand-name { font-family: var(--font-head); font-size: 22px; font-weight: 700; letter-spacing: .5px; line-height: 1.1; }
+    .brand-tag { font-size: 13px; color: var(--on-green-muted); }
+    .header-pills { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+    .pill { border-radius: 999px; padding: 7px 14px; font-size: 14px; line-height: 1.3; }
+    .pill.scenario { background: var(--green-deep); color: var(--on-green); }
+    .pill.status { background: var(--amber-soft); color: var(--amber-ink); font-weight: 700; }
+    .pill.status.approved { background: var(--green-soft); color: var(--green-dark); }
+
+    .steps {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--surface); border-bottom: 1px solid var(--line);
+      padding: 0 clamp(8px, 3vw, 24px);
+      overflow-x: auto; scrollbar-width: thin;
     }
-    .label {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--lime);
-      font-weight: 700;
-      margin-bottom: 8px;
+    .steps ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; min-height: var(--nav-h); align-items: stretch; }
+    .steps a {
+      display: flex; align-items: center; gap: 8px; height: 100%; min-height: 44px;
+      padding: 0 12px; white-space: nowrap; text-decoration: none; font-weight: 700; font-size: 15px;
+      color: var(--muted); border-bottom: 3px solid transparent;
     }
-    .muted { font-size: 12px; color: var(--muted); }
-    select, input, textarea {
-      width: 100%;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-      background: #071815;
-      color: var(--ink);
-      font: inherit;
-      font-size: 12.5px;
+    .steps a:hover { color: var(--green-dark); }
+    .steps a[aria-current="step"] { color: var(--green-dark); border-bottom-color: var(--green); }
+    .steps .n {
+      display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+      background: var(--track); color: var(--ink); font-family: var(--font-head); font-size: 13px;
     }
+    .steps a[aria-current="step"] .n { background: var(--green); color: var(--on-green); }
+
+    /* ---------- Layout ---------- */
+    main { max-width: 1200px; margin: 0 auto; padding: 28px clamp(16px, 3vw, 24px) 56px; display: flex; flex-direction: column; gap: 40px; }
+    section { display: flex; flex-direction: column; gap: 16px; }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: clamp(16px, 3vw, 24px); }
+    .eyebrow { font-size: 13px; font-weight: 700; color: var(--green); letter-spacing: 1px; text-transform: uppercase; }
+    .lead { font-size: 17px; color: var(--ink-2); max-width: 70ch; }
+    .sub { color: var(--ink-2); max-width: 75ch; }
+    .note { font-size: 14px; color: var(--muted); max-width: 90ch; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; gap: 8px; }
+    .card p { color: var(--ink-2); }
+    .stat-num { font-family: var(--font-head); font-size: clamp(26px, 2.5vw, 31px); line-height: 1.15; font-weight: 700; color: var(--green); white-space: nowrap; }
+    .stat-num.warn { color: var(--unmet-ink); }
+
+    /* ---------- Banner ---------- */
+    .banner {
+      max-width: 1200px; margin: 16px auto 0; padding: 12px 16px; width: calc(100% - 32px);
+      border-radius: var(--radius-sm); border: 1px solid var(--danger-ink);
+      background: var(--danger-soft); color: var(--danger-ink);
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+    }
+
+    /* ---------- Controls ---------- */
     .btn {
-      width: 100%;
-      padding: 9px 11px;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-      background: var(--soft);
-      color: var(--ink);
-      font: inherit;
-      font-weight: 600;
-      cursor: pointer;
-      margin-top: 7px;
-      text-align: center;
+      min-height: 44px; padding: 0 18px; border-radius: var(--radius-sm); cursor: pointer;
+      font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border: 1px solid var(--line-strong); background: var(--paper); color: var(--ink);
+      transition: background-color .15s, border-color .15s;
     }
-    .btn:hover { border-color: var(--lime); }
-    .btn.primary {
-      background: var(--lime);
-      color: #05221a;
-      border-color: var(--lime);
-      font-weight: 800;
-    }
-    .btn.sm { width: auto; margin: 0; padding: 7px 12px; font-size: 12px; }
-    .policy-btn {
-      width: 100%;
-      text-align: left;
-      padding: 9px 11px;
-      margin: 5px 0;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-      background: var(--soft);
-      color: var(--ink);
-      cursor: pointer;
-      font: inherit;
-    }
-    .policy-btn strong { display: block; font-size: 13px; }
-    .policy-btn small { display: block; font-size: 11px; color: var(--muted); }
-    .policy-btn:hover { border-color: var(--lime); }
-    .policy-btn.active {
-      border-color: var(--lime);
-      background: #17463c;
-      box-shadow: 0 0 0 1px var(--lime);
-    }
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-    .kpi {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 12px 14px;
-    }
-    .kpi small { display: block; font-size: 11px; color: var(--muted); }
-    .kpi b { display: block; font-size: 22px; margin: 3px 0 1px; }
-    .kpi span { font-size: 11px; color: var(--lime); }
-    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
-    .tab {
-      padding: 7px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-      background: var(--soft);
-      color: var(--muted);
-      cursor: pointer;
-      font: inherit;
-      font-size: 12.5px;
-      font-weight: 600;
-    }
-    .tab.active { background: var(--lime); color: #05221a; border-color: var(--lime); }
-    .view { display: none; }
-    .view.on { display: block; }
-    .bars {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .bar-card {
-      background: var(--soft);
-      padding: 9px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-    }
-    .bar-bg { height: 7px; background: #071815; border-radius: 99px; overflow: hidden; margin-top: 5px; }
-    .bar-fill { height: 100%; background: var(--lime); border-radius: 99px; }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-    th { color: var(--muted); font-size: 11px; font-weight: 600; }
-    td.num, th.num { text-align: right; }
-    tr.hl { background: rgba(134, 239, 172, 0.1); }
-    #map { height: 340px; border-radius: 10px; border: 1px solid var(--line); }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .out-box {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: #081b17;
-      border: 1px solid var(--line);
-      font-size: 12.5px;
-      white-space: pre-wrap;
-    }
+    .btn:hover { border-color: var(--green); }
+    .btn.primary { min-height: 48px; padding: 0 22px; border: 0; background: var(--green); color: var(--on-green); }
+    .btn.primary:hover { background: var(--green-dark); }
+    .btn.outline { border: 2px solid var(--green); background: var(--surface); color: var(--green); }
+    .btn.outline:hover { background: var(--green-soft); }
+    .btn[disabled] { opacity: .6; cursor: progress; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .chip {
-      display: inline-block;
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 999px;
-      border: 1px solid var(--line);
-      background: var(--soft);
-      color: var(--muted);
-      cursor: pointer;
-      margin: 0 4px 6px 0;
+      min-height: 40px; padding: 0 14px; border-radius: 999px; cursor: pointer; font-size: 15px;
+      border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2);
     }
-    .chip:hover { border-color: var(--lime); color: var(--ink); }
-    .error-banner {
-      margin: 10px 16px 0;
-      padding: 10px 14px;
-      border-radius: 10px;
-      border: 1px solid var(--danger);
-      background: rgba(252, 165, 165, 0.12);
-      color: #fee2e2;
-      font-size: 13px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
+    .chip:hover { border-color: var(--green); }
+    .chip[aria-pressed="true"] { border: 2px solid var(--green); background: var(--green-soft); color: var(--green-dark); font-weight: 700; }
+
+    label, .label { font-weight: 700; font-size: 15px; color: var(--ink); }
+    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    select, input[type="number"], input[type="text"], textarea {
+      min-height: 44px; padding: 8px 12px; border-radius: var(--radius-sm);
+      border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); width: 100%;
     }
-    .error-banner[hidden] { display: none; }
-    tr.in-use { background: rgba(134, 239, 172, 0.1); }
-    .shell > * { min-width: 0; }   /* let wide tables scroll inside their card, not widen the page */
-    .view { overflow-x: auto; }
-    .tag { font-size: 10px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
-    .tag.sourced { color: var(--lime); border-color: rgba(134, 239, 172, 0.4); }
-    .evidence-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 10px;
-      margin-top: 10px;
+    textarea { min-height: 120px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; line-height: 1.4; resize: vertical; }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; }
+
+    /* ---------- Tables ---------- */
+    /* position: relative keeps visually-hidden text inside the scrolling box, so it cannot widen the page */
+    .table-scroll { position: relative; overflow-x: auto; border-radius: var(--radius-sm); }
+    table { width: 100%; border-collapse: collapse; }
+    caption { text-align: left; }
+    th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    thead th { font-size: 13px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+    tbody th { font-weight: 700; }
+    .r { text-align: right; font-variant-numeric: tabular-nums; }
+    tr.is-selected { background: var(--green-soft); }
+    tr.is-selected td, tr.is-selected th { font-weight: 700; }
+    .wide-720 { min-width: 720px; }
+    .wide-640 { min-width: 640px; }
+    .wide-560 { min-width: 560px; }
+    .col-bar { width: 26%; }
+    .map-error { padding: 20px; }
+    /* Row names stay visible while a wide table scrolls sideways */
+    .sticky-first tr > :first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; }
+    .sticky-first tr.is-selected > :first-child { background: var(--green-soft); }
+    .same-note { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+    .delta-down { color: var(--unmet-ink); font-weight: 700; }
+    .delta-up { color: var(--green-dark); font-weight: 700; }
+
+    /* ---------- Bars ---------- */
+    .meter { display: flex; gap: 10px; align-items: center; min-width: 150px; }
+    .track { flex: 1; height: 10px; background: var(--track); border-radius: 6px; overflow: hidden; }
+    .fill { display: block; height: 100%; border-radius: 6px; }
+    .fill.unmet { background: var(--unmet); }
+    .fill.met { background: var(--met); }
+    .cluster-bars { display: grid; gap: 14px 24px; }
+    .cluster-bars.many { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    .cluster-bar .row { display: flex; justify-content: space-between; gap: 12px; }
+    .cluster-bar .track { height: 16px; border-radius: 8px; margin-top: 6px; }
+    .cluster-bar .fill { border-radius: 8px; }
+
+    /* ---------- Tags, callouts ---------- */
+    .tag { align-self: flex-start; display: inline-block; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .tag.data { background: var(--green-soft); color: var(--green-dark); }
+    .tag.assumed { background: var(--amber-soft); color: var(--amber-ink); }
+    .in-lab { color: var(--green-dark); font-weight: 700; white-space: nowrap; }
+    .callout { border-radius: 12px; padding: 14px 16px; }
+    .callout.warn { background: var(--amber-soft); color: #3D2800; }
+    .callout.ok { background: var(--green-soft); color: var(--green-dark); }
+    .callout ul { margin: 6px 0 0; padding-left: 20px; }
+
+    /* ---------- Step 2: place and scenario ---------- */
+    .scenario-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: end; padding-top: 16px; border-top: 1px solid var(--line); }
+    .kit-icon { width: 32px; height: 32px; color: var(--green); }
+    .kit-count { font-family: var(--font-head); color: var(--muted); font-weight: 500; }
+    .kit-facts { font-size: 14px; color: var(--muted); }
+
+    /* ---------- Step 3: priorities ---------- */
+    .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .choice {
+      text-align: left; min-height: 96px; padding: 16px; border-radius: var(--radius); cursor: pointer;
+      border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+      display: flex; flex-direction: column; gap: 4px; justify-content: center;
     }
-    .ev-card {
-      background: var(--soft);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 12px;
+    .choice:hover { border-color: var(--green); }
+    .choice strong { font-size: 17px; }
+    .choice span { color: var(--muted); font-size: 15px; }
+    .choice .tick { display: none; }
+    .choice[aria-pressed="true"] { border: 3px solid var(--green); background: var(--green-soft); padding: 14px; }
+    .choice[aria-pressed="true"] span { color: var(--ink-2); }
+    .choice[aria-pressed="true"] .tick { display: inline; }
+
+    /* ---------- Step 4: plan ---------- */
+    #planHeadline { font-size: clamp(22px, 3.4vw, 28px); max-width: 46ch; }
+    .plan-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .plan-stat { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+    .plan-stat small { display: block; font-size: 13px; color: var(--muted); font-weight: 700; }
+    .plan-stat b { font-family: var(--font-head); font-size: 22px; font-weight: 600; }
+    .plan-stat span { display: block; font-size: 14px; color: var(--ink-2); }
+    [aria-busy="true"] { opacity: .55; transition: opacity .15s; }
+
+    details { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+    details > summary {
+      cursor: pointer; padding: 12px 16px; min-height: 44px; font-weight: 700; color: var(--green-dark);
+      display: flex; align-items: center; gap: 8px; list-style: none;
     }
-    .ev-card .ev-val { font-size: 20px; font-weight: 800; color: var(--gold); margin: 4px 0; }
-    .ev-card .ev-label { font-size: 11px; color: var(--muted); }
-    .ev-card .ev-src { font-size: 10px; color: var(--muted); margin-top: 4px; opacity: 0.7; }
-    footer {
-      padding: 8px 22px 16px;
-      font-size: 11.5px;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
+    details > summary::-webkit-details-marker { display: none; }
+    details > summary::before { content: '+'; font-family: var(--font-head); width: 16px; display: inline-block; text-align: center; }
+    details[open] > summary::before { content: '−'; }
+    details > .details-body { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+    .details-body ul { margin: 0; padding-left: 20px; }
+    .details-body ul.checks { padding-left: 0; }
+
+    /* ---------- Step 5: test and sign off ---------- */
+    .signoff { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+    .signoff > * { min-width: 0; }
+    .trust { background: var(--green); color: var(--on-green); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 10px; }
+    .trust p, .trust li { color: var(--green-soft); }
+    .trust strong { color: var(--on-green); }
+    .trust ul { margin: 0; padding-left: 18px; }
+    .result-box { display: flex; flex-direction: column; gap: 10px; }
+    .answer { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; white-space: pre-wrap; color: var(--ink-2); }
+    .ask-row { display: flex; gap: 10px; }
+    .ask-row input { flex: 1; min-width: 0; }
+    .checks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 6px 16px; }
+    .checks .pass { color: var(--green-dark); font-weight: 700; }
+    .checks .fail { color: var(--danger-ink); font-weight: 700; }
+    #map { height: 360px; border-radius: 10px; border: 1px solid var(--line); background: var(--track); }
+
+    footer { border-top: 1px solid var(--line); padding: 20px clamp(16px, 3vw, 24px) 32px; color: var(--muted); font-size: 14px; }
+    footer .inner { max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; }
+
+    @media (max-width: 860px) {
+      .signoff { grid-template-columns: minmax(0, 1fr); }
+      th, td { padding: 10px 8px; }
     }
-    @media (max-width: 960px) {
-      .shell, .grid-2 { grid-template-columns: minmax(0, 1fr); }
-      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      header { flex-wrap: wrap; gap: 8px; }
-      footer { flex-direction: column; gap: 4px; }
+    /* On phones, comparison tables become one card per row instead of scrolling sideways */
+    @media (max-width: 640px) {
+      table.stack { min-width: 0; }
+      table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+      table.stack tr { display: block; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+      table.stack th, table.stack td { display: block; border: 0; padding: 3px 0; }
+      table.stack tbody th { font-size: 17px; padding-bottom: 6px; }
+      table.stack td[data-label] { display: flex; justify-content: space-between; gap: 16px; text-align: right; }
+      table.stack td[data-label]::before { content: attr(data-label); color: var(--muted); font-weight: 400; text-align: left; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      * { transition: none !important; }
+    }
+    @media print {
+      .steps, .btn, .chips, .scenario-bar, .skip-link { display: none !important; }
+      body { background: #fff; }
     }
   </style>
 </head>
 <body>
-  <header>
+  <a class="skip-link" href="#main">Skip to the plan</a>
+
+  <header class="app-header">
     <div class="brand">
-      <h1>LEAF</h1>
-      <span class="pill" id="provBadge">Loading…</span>
+      <svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#F2B441" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20c0-9 6-15 16-16-1 10-7 16-16 16z"></path><path d="M4 20l9-9"></path></svg>
+      <div>
+        <div class="brand-name">LEAF</div>
+        <div class="brand-tag">Learning Equity &amp; Asset Flow</div>
+      </div>
     </div>
-    <div style="display:flex;gap:8px;align-items:center;">
-      <span class="pill" id="caseBadge">LEAF-DEC-0001 · PENDING_REVIEW</span>
+    <div class="header-pills">
+      <span class="pill scenario" id="scenarioPill">Loading scenario…</span>
+      <span class="pill status" id="caseBadge">Waiting for your approval</span>
     </div>
   </header>
 
-  <div class="error-banner" id="errorBanner" role="alert" hidden>
+  <nav class="steps" aria-label="Steps">
+    <ol>
+      <li><a href="#evidence"><span class="n">1</span> See the evidence</a></li>
+      <li><a href="#place"><span class="n">2</span> Choose a place</a></li>
+      <li><a href="#priority"><span class="n">3</span> Pick a priority</a></li>
+      <li><a href="#plan"><span class="n">4</span> Check the plan</a></li>
+      <li><a href="#signoff"><span class="n">5</span> Test and sign off</a></li>
+    </ol>
+  </nav>
+
+  <div class="banner" id="errorBanner" role="alert" hidden>
     <span id="errorText"></span>
-    <button class="btn sm" id="errorRetry">Try again</button>
+    <button class="btn" id="errorRetry" type="button">Try again</button>
   </div>
 
-  <div class="shell">
-    <!-- LEFT CONTROLS -->
-    <aside>
-      <div class="card">
-        <div class="label">1 · Scenario</div>
-        <select id="presetSelect">
-          <option value="global_highest_need">Global Crisis (Top 8 Need)</option>
-          <option value="country_profile">Country Profile (from its data)</option>
-          <option value="global_retention_cliff">Global Retention Cliff (Top 8)</option>
-          <option value="nigeria_state">Nigeria State (Real LGAs)</option>
-          <option value="demo_3x3">3-Cluster Benchmark (₦30M)</option>
-        </select>
-        <select id="stateSelect" style="display:none;margin-top:7px;" aria-label="Nigerian state"></select>
-        <select id="countrySelect" style="display:none;margin-top:7px;" aria-label="Country"></select>
-        <div style="display:flex;gap:6px;margin-top:7px;">
-          <button id="loadPresetBtn" class="btn primary sm" style="flex:1;">Load</button>
-          <button id="toggleCsvBtn" class="btn sm">Upload CSV</button>
+  <main id="main">
+
+    <!-- STEP 1 · THE EVIDENCE -->
+    <section id="evidence" aria-labelledby="evidence-h">
+      <p class="eyebrow">Step 1 · The evidence</p>
+      <h1 id="evidence-h">Children are enrolling, then leaving before secondary school.</h1>
+      <p class="lead" id="evidenceLead">Loading the evidence from the hackathon datasets…</p>
+      <div class="cards" id="evidenceCards"></div>
+      <p class="note" id="outlookNote"></p>
+    </section>
+
+    <!-- STEP 2 · CHOOSE A PLACE -->
+    <section id="place" class="panel" aria-labelledby="place-h">
+      <p class="eyebrow">Step 2 · Choose a place</p>
+      <h2 id="place-h">Where is the drop-off biggest?</h2>
+      <div class="chips" role="group" aria-label="Sort countries by" id="placeSort">
+        <button class="chip" type="button" data-sort="retention_cliff_pp" aria-pressed="true">Biggest drop-off</button>
+        <button class="chip" type="button" data-sort="out_of_school" aria-pressed="false">Most children out of school</button>
+        <button class="chip" type="button" data-sort="learning_gap_years" aria-pressed="false">Least learning for its enrolment</button>
+      </div>
+      <div class="table-scroll" role="region" aria-label="Countries, scrollable" tabindex="0">
+        <table class="wide-720 sticky-first">
+          <thead>
+            <tr>
+              <th scope="col">Country</th>
+              <th scope="col" class="r">Primary</th>
+              <th scope="col" class="r">Secondary</th>
+              <th scope="col" class="col-bar">Drop-off</th>
+              <th scope="col" class="r">Out of school</th>
+              <th scope="col" class="r">Learning-adj. years</th>
+              <th scope="col"><span class="visually-hidden">Use this country</span></th>
+            </tr>
+          </thead>
+          <tbody id="placeBody"><tr><td colspan="7" class="note">Loading countries…</td></tr></tbody>
+        </table>
+      </div>
+      <p class="note">Source: UNESCO UIS and World Bank via Our World in Data (the hackathon datasets). Net enrolment, latest 2015–2020; out-of-school, latest 2015–2019. National averages rank countries, not schools.</p>
+
+      <div class="scenario-bar">
+        <div class="field">
+          <label for="presetSelect">Or start from a ready-made scenario</label>
+          <select id="presetSelect">
+            <option value="global_highest_need">Top 8 highest-need countries</option>
+            <option value="global_retention_cliff">Top 8 countries by drop-off</option>
+            <option value="country_profile">Any country (from its data)</option>
+            <option value="nigeria_state">A Nigerian state (by local government)</option>
+            <option value="demo_3x3">3-cluster benchmark (₦30M)</option>
+          </select>
         </div>
-        <div id="csvBox" style="display:none;margin-top:10px;">
-          <textarea id="csvInput" rows="4">cluster_id,cluster_name,sku_id,sku_name,demand,new_cost,reuse_cost,reusable_stock,eligible
+        <div class="field" id="countryField" hidden>
+          <label for="countrySelect">Country</label>
+          <select id="countrySelect"></select>
+        </div>
+        <div class="field" id="stateField" hidden>
+          <label for="stateSelect">State</label>
+          <select id="stateSelect"></select>
+        </div>
+        <button class="btn outline" id="loadPresetBtn" type="button">Load scenario</button>
+        <button class="btn" id="toggleCsvBtn" type="button" aria-expanded="false" aria-controls="csvBox">Load my own data</button>
+      </div>
+
+      <div id="csvBox" class="result-box" hidden>
+        <div class="field">
+          <label for="csvInput">Your requests, one row per cluster and kit (CSV)</label>
+          <textarea id="csvInput" spellcheck="false">cluster_id,cluster_name,sku_id,sku_name,demand,new_cost,reuse_cost,reusable_stock,eligible
 D1,North,books,Reading,400,25000,7000,300,true
 D1,North,kits,STEM,100,80000,25000,90,true
 D2,South,books,Reading,350,25000,7000,300,true
 D2,South,kits,STEM,120,80000,25000,90,true</textarea>
-          <div style="display:flex;gap:6px;margin-top:6px;">
-            <input id="csvBudget" type="number" value="25000000" placeholder="Budget">
-            <select id="csvCurrency" style="width:72px;"><option value="₦">₦</option><option value="$">$</option></select>
-          </div>
-          <button id="uploadCsvBtn" class="btn primary">Run Uploaded CSV</button>
+          <span class="note">Columns: cluster_id, sku_id, demand, new_cost, reuse_cost, reusable_stock are required. cluster_name, sku_name and eligible are optional.</span>
+        </div>
+        <div class="form-row">
+          <div class="field"><label for="csvBudget">Budget</label><input id="csvBudget" type="number" min="0" step="1" value="25000000" inputmode="numeric"></div>
+          <div class="field"><label for="csvCurrency">Currency</label><select id="csvCurrency"><option value="₦">₦ Naira</option><option value="$">$ Dollar</option></select></div>
+          <button class="btn primary" id="uploadCsvBtn" type="button">Use my data</button>
         </div>
       </div>
+    </section>
 
-      <div class="card">
-        <div class="label">2 · Priority</div>
-        <button class="policy-btn" data-plan="procurement_baseline">
-          <strong>Buy New Only</strong>
-          <small>Baseline (ignores reuse stock)</small>
-        </button>
-        <button class="policy-btn" data-plan="coverage_first">
-          <strong>Most Requests</strong>
-          <small>Meet the most requests overall</small>
-        </button>
-        <button class="policy-btn active" data-plan="equity_first">
-          <strong>Protect Lowest</strong>
-          <small>Raise underserved cluster floor</small>
-        </button>
-        <button class="policy-btn" data-plan="circularity_first">
-          <strong>Reuse First</strong>
-          <small>Use stored kits first, then buy new</small>
-        </button>
-      </div>
-
-      <div class="card">
-        <div class="label">3 · Stress & Sign-Off</div>
-        <button id="mcBtn" class="btn primary">Run 12 Random Shocks</button>
-        <button id="stressBtn" class="btn">Test 4 Shocks</button>
-        <button id="approveBtn" class="btn">Approve Plan</button>
-      </div>
-    </aside>
-
-    <!-- MAIN DASHBOARD -->
-    <main>
-      <div class="kpis" id="kpis">
-        <div class="kpi"><small>Delivered</small><b>—</b><span>—</span></div>
-        <div class="kpi"><small>Needs Met</small><b>—</b><span>—</span></div>
-        <div class="kpi"><small>Reused</small><b>—</b><span>—</span></div>
-        <div class="kpi"><small>Saved by Reuse</small><b>—</b><span>—</span></div>
-      </div>
-
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-          <b id="scenarioTitle" style="font-size:15px;">Loading…</b>
-          <span class="muted" id="headlineDelta"></span>
-        </div>
-
-        <div class="tabs">
-          <button class="tab active" data-view="evidenceView">Evidence</button>
-          <button class="tab" data-view="planView">Allocation</button>
-          <button class="tab" data-view="compareView">Compare 4</button>
-          <button class="tab" data-view="stressView">What-If & Recovery</button>
-          <button class="tab" data-view="mcView">Monte Carlo</button>
-          <button class="tab" data-view="mapView">Map</button>
-          <button class="tab" data-view="receiptView">Receipt</button>
-        </div>
-
-        <div id="planView" class="view">
-          <div id="clusterBars" class="bars"></div>
-          <div style="max-height:330px;overflow:auto;">
+    <section id="asks" aria-labelledby="asks-h">
+      <h2 id="asks-h">What this scenario asks for, and why</h2>
+      <p class="sub" id="scenarioDescription"></p>
+      <div class="cards" id="kitCards"></div>
+      <details id="clusterDetails">
+        <summary>See who is asking</summary>
+        <div class="details-body">
+          <div class="table-scroll">
             <table>
+              <thead><tr><th scope="col">Cluster</th><th scope="col" class="r">Kits requested</th><th scope="col">Note</th></tr></thead>
+              <tbody id="clusterBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- STEP 3 · PICK A PRIORITY -->
+    <section id="priority" aria-labelledby="priority-h">
+      <p class="eyebrow">Step 3 · Pick a priority</p>
+      <h2 id="priority-h">The budget cannot do everything. What matters most?</h2>
+      <div class="choices" role="group" aria-label="Priority">
+        <button class="choice" type="button" data-plan="procurement_baseline" aria-pressed="false">
+          <strong>Buy everything new <span class="tick" aria-hidden="true">✓</span></strong>
+          <span id="baselineHint">Ignore the kits in storage.</span>
+        </button>
+        <button class="choice" type="button" data-plan="coverage_first" aria-pressed="false">
+          <strong>Reach the most learners <span class="tick" aria-hidden="true">✓</span></strong>
+          <span>Meet as many requests as possible.</span>
+        </button>
+        <button class="choice" type="button" data-plan="equity_first" aria-pressed="true">
+          <strong>Protect the least served <span class="tick" aria-hidden="true">✓</span></strong>
+          <span>No cluster is left behind.</span>
+        </button>
+        <button class="choice" type="button" data-plan="circularity_first" aria-pressed="false">
+          <strong>Reuse before buying <span class="tick" aria-hidden="true">✓</span></strong>
+          <span>Empty the store room first, then buy.</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- STEP 4 · THE PLAN -->
+    <section id="plan" class="panel" aria-labelledby="planHeadline">
+      <p class="eyebrow">Step 4 · The plan</p>
+      <div aria-live="polite" id="planSummary" class="result-box">
+        <h2 id="planHeadline">Calculating the plan…</h2>
+        <p class="sub" id="planSub"></p>
+      </div>
+      <div class="plan-stats" id="planStats"></div>
+      <div class="cluster-bars" id="clusterBars"></div>
+      <div id="unmetCallout"></div>
+
+      <h3 id="compare-h">How the four priorities compare</h3>
+      <div class="table-scroll" role="region" aria-labelledby="compare-h" tabindex="0">
+        <table class="wide-640 stack">
+          <thead>
+            <tr>
+              <th scope="col">Priority</th>
+              <th scope="col" class="r">Kits delivered</th>
+              <th scope="col" class="r">Needs met</th>
+              <th scope="col" class="r">Least-served cluster</th>
+              <th scope="col" class="r">Kits reused</th>
+              <th scope="col" class="r">Saved by reuse</th>
+            </tr>
+          </thead>
+          <tbody id="compareBody"></tbody>
+        </table>
+      </div>
+
+      <details>
+        <summary>See the full allocation, kit by kit</summary>
+        <div class="details-body">
+          <div class="table-scroll">
+            <table class="wide-640 stack">
               <thead>
                 <tr>
-                  <th>Cluster</th>
-                  <th>Resource</th>
-                  <th class="num">Need</th>
-                  <th class="num">Reuse</th>
-                  <th class="num">New</th>
-                  <th class="num">Unmet</th>
-                  <th class="num">%</th>
+                  <th scope="col">Cluster</th>
+                  <th scope="col">Kit</th>
+                  <th scope="col" class="r">Requested</th>
+                  <th scope="col" class="r">Reused</th>
+                  <th scope="col" class="r">Bought new</th>
+                  <th scope="col" class="r">Unmet</th>
+                  <th scope="col" class="r">Met</th>
                 </tr>
               </thead>
               <tbody id="allocBody"></tbody>
             </table>
           </div>
         </div>
+      </details>
+    </section>
 
-        <div id="compareView" class="view">
-          <table>
-            <thead>
-              <tr>
-                <th>Priority</th>
-                <th class="num">Units</th>
-                <th class="num">Needs Met</th>
-                <th class="num">Lowest Cluster</th>
-                <th class="num">Reused</th>
-                <th class="num">Saved</th>
-              </tr>
-            </thead>
-            <tbody id="compareBody"></tbody>
-          </table>
-        </div>
-
-        <div id="evidenceView" class="view on">
-          <p class="muted" id="evidenceLead" style="font-size:13px;margin-bottom:10px;">Loading evidence from the hackathon datasets…</p>
-          <div class="evidence-grid" id="evidenceCards"></div>
-          <div style="max-height:300px;overflow:auto;margin-top:12px;">
-            <table>
-              <thead>
-                <tr>
-                  <th>Country</th>
-                  <th class="num">Primary</th>
-                  <th class="num">Secondary</th>
-                  <th class="num">Drop-off</th>
-                  <th class="num">Out of school</th>
-                  <th class="num">Learning-adj. years</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody id="evidenceBody"></tbody>
-            </table>
+    <!-- STEP 5 · TEST AND SIGN OFF -->
+    <section id="signoff" aria-labelledby="signoff-h">
+      <div class="signoff">
+        <div class="panel result-box">
+          <p class="eyebrow">Step 5 · Test and sign off</p>
+          <h2 id="signoff-h">Does the plan hold if things go wrong?</h2>
+          <p class="sub">Test a 20% budget cut, half the stored kits lost, higher transport costs, or 25% more requests. Or throw 12 random combinations at all four priorities.</p>
+          <div class="btn-row">
+            <button class="btn primary" id="stressBtn" type="button">Run the four tests</button>
+            <button class="btn outline" id="mcBtn" type="button">Run 12 random shocks</button>
           </div>
-          <div class="muted" id="evidenceNote" style="margin-top:8px;"></div>
-          <div id="evidenceDetail" class="out-box" style="margin-top:12px;white-space:normal;"></div>
-        </div>
+          <div id="stressBody" aria-live="polite"></div>
+          <div id="mcBody" aria-live="polite"></div>
 
-        <div id="stressView" class="view">
-          <div id="stressBody" class="muted">Click <b>Test 4 Shocks</b> to evaluate standard disruptions.</div>
-          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);">
-            <div class="label">Mid-Crisis Recovery</div>
-            <div class="grid-2">
-              <div><span class="muted">Budget ×</span><input id="cBudget" type="number" step="0.05" value="0.80"></div>
-              <div><span class="muted">Stock ×</span><input id="cStock" type="number" step="0.05" value="0.60"></div>
-              <div><span class="muted">Locked Dispatched (0–1)</span><input id="cLocked" type="number" step="0.1" min="0" max="1" value="0.30"></div>
-              <div><span class="muted">Cut-Off Cluster</span><select id="cDisable"><option value="">None</option></select></div>
+          <details>
+            <summary>Something already went wrong? Recalculate mid-way</summary>
+            <div class="details-body">
+              <div class="form-row">
+                <div class="field"><label for="cBudget">Budget left (×)</label><input id="cBudget" type="number" step="0.05" min="0" max="5" value="0.80"></div>
+                <div class="field"><label for="cStock">Stored kits left (×)</label><input id="cStock" type="number" step="0.05" min="0" max="5" value="0.60"></div>
+                <div class="field"><label for="cLocked">Share already sent (0–1)</label><input id="cLocked" type="number" step="0.1" min="0" max="1" value="0.30"></div>
+                <div class="field"><label for="cDisable">Cluster cut off</label><select id="cDisable"><option value="">None</option></select></div>
+              </div>
+              <div class="btn-row"><button class="btn outline" id="runCustomBtn" type="button">Recalculate the plan</button></div>
+              <div id="customStressOut" aria-live="polite"></div>
             </div>
-            <button id="runCustomBtn" class="btn primary sm" style="margin-top:10px;">Recalculate Recovery</button>
-            <div id="customStressOut" style="margin-top:8px;"></div>
+          </details>
+
+          <details id="receiptDetails">
+            <summary>See the receipt for this plan</summary>
+            <div class="details-body" id="receiptReadable"></div>
+          </details>
+
+          <div class="btn-row">
+            <button class="btn outline" id="downloadBtn" type="button">Download the receipt</button>
+            <button class="btn" id="approveBtn" type="button">Approve this plan</button>
           </div>
         </div>
 
-        <div id="mcView" class="view">
-          <div id="mcBody" class="muted">Click <b>Run 12 Random Shocks</b> to compare policy survival rates.</div>
-        </div>
+        <aside class="trust" aria-labelledby="trust-h">
+          <h3 id="trust-h">What is real, what is assumed</h3>
+          <div id="trustBody"></div>
+          <p>A person approves every plan. The assistant can explain a plan but cannot change it. Kits delivered are not unique learners.</p>
+        </aside>
+      </div>
 
-        <div id="mapView" class="view">
+      <div class="panel result-box">
+        <h3 id="ask-h">Ask about this plan</h3>
+        <div class="chips" role="group" aria-label="Suggested questions">
+          <button class="chip" type="button" data-q="Why this allocation?">Why this plan?</button>
+          <button class="chip" type="button" data-q="How much did reusing save?">How much did reuse save?</button>
+          <button class="chip" type="button" data-q="Who has unmet demand?">Who still has unmet needs?</button>
+        </div>
+        <form class="ask-row" id="askForm">
+          <label class="visually-hidden" for="askInput">Your question about this plan</label>
+          <input id="askInput" type="text" maxlength="500" placeholder="Ask a question about this plan" autocomplete="off">
+          <button class="btn primary" type="submit">Ask</button>
+        </form>
+        <div id="askOutput" class="answer" aria-live="polite" hidden></div>
+      </div>
+
+      <details id="mapDetails" hidden>
+        <summary>Explore the Nigeria map (context only)</summary>
+        <div class="details-body">
           <div id="map"></div>
-          <div class="muted" id="mapNote" style="margin-top:6px;">Click any LGA to inspect mapped education anchors.</div>
+          <p class="note" id="mapNote">Click a local government area to see mapped education facilities. This map is context only and does not drive any allocation.</p>
         </div>
-
-        <div id="receiptView" class="view">
-          <div id="receiptReadable" class="muted">Loading…</div>
-        </div>
-      </div>
-
-      <!-- COMPACT COPILOT -->
-      <div class="card">
-        <div class="label">Ask Copilot</div>
-        <div>
-          <span class="chip" data-q="Why this allocation?">Why this plan?</span>
-          <span class="chip" data-q="How much did reusing save?">Reuse savings?</span>
-          <span class="chip" data-q="Who has unmet demand?">Unmet demand?</span>
-        </div>
-        <div style="display:flex;gap:6px;">
-          <input id="askInput" placeholder="Ask about this plan…">
-          <button id="askBtn" class="btn primary sm">Ask</button>
-        </div>
-        <div id="askOutput" class="out-box" style="display:none;"></div>
-      </div>
-    </main>
-  </div>
+      </details>
+    </section>
+  </main>
 
   <footer>
-    <span id="footerData">Data: UNESCO UIS / World Bank (hackathon CSVs) · Costs: parameterized</span>
-    <span>Units supplied ≠ unique learners · LEAF is a decision-support tool, not an authorization to spend</span>
+    <div class="inner">
+      <span id="footerData">Data: UNESCO UIS and World Bank (hackathon datasets). Costs and budgets are planning assumptions.</span>
+      <span>LEAF is a decision-support tool, not an authorisation to spend.</span>
+    </div>
   </footer>
 
-  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script>
-    let chosen = 'equity_first', commandData = null, mapMounted = false, map = null;
-    const $ = s => document.querySelector(s);
-    let scenarioId = null;   // every request names the scenario it is about
-    let evidence = null, catalog = null, cur = '₦';
+    'use strict';
+    // ------------------------------------------------------------------ state
+    let chosen = 'equity_first';
+    let commandData = null;      // { scenario_id, scenario, plans }
+    let scenarioId = null;       // every request names the scenario it is about
+    let evidence = null, catalog = null, lastRun = null;
+    let cur = '₦';
+    let placeSort = 'retention_cliff_pp';
+    let mapMounted = false, map = null;
     const MC_RUNS = 12;
-    const STRESS_PROMPT = 'Click <b>Test 4 Shocks</b> to evaluate standard disruptions.';
-    const MC_PROMPT = `Click <b>Run ${MC_RUNS} Random Shocks</b> to compare policy survival rates.`;
 
+    const $ = (s, root = document) => root.querySelector(s);
+    const $$ = (s, root = document) => [...root.querySelectorAll(s)];
+    const nf = new Intl.NumberFormat('en');
+    const fmt = n => n == null ? '—' : nf.format(n);
     // Scenario text can come from an uploaded file: escape it before it reaches innerHTML.
     const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-    const fmtInt = n => n == null ? '—' : Number(n).toLocaleString('en');
     const money = n => {
       n = Number(n) || 0;
-      return cur + (Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : Math.round(n).toLocaleString('en'));
+      return cur + (Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M' : nf.format(Math.round(n)));
     };
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // One place for every server call. A failed request becomes an Error with a
-    // readable message instead of leaving the page stuck on "Loading…".
+    // Plain-language names for the four plans.
+    const PLAN = {
+      procurement_baseline: 'Buy everything new',
+      coverage_first: 'Reach the most learners',
+      equity_first: 'Protect the least served',
+      circularity_first: 'Reuse before buying',
+    };
+    const KIT_ICONS = [
+      '<path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v13c-3-1-6-1-9 1-3-2-6-2-9-1z"></path><path d="M12 6v13"></path>',
+      '<path d="M3 19h4v-4h4v-4h4V7h6"></path><path d="M17 3l4 4-4 4"></path>',
+      '<path d="M4 20c0-9 6-15 16-16-1 10-7 16-16 16z"></path><path d="M4 20l9-9"></path>',
+      '<rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M9 17h6"></path>',
+    ];
+
+    // ------------------------------------------------------------------ server calls
+    // One place for every call. A failed request becomes an Error with a readable
+    // message instead of leaving the page stuck on "Loading…".
     async function api(path, opts = {}) {
       let r;
       try {
@@ -503,8 +646,9 @@ D2,South,kits,STEM,120,80000,25000,90,true</textarea>
     function showError(message, retry) {
       $('#errorText').textContent = message;
       retryAction = retry || null;
-      $('#errorRetry').style.display = retry ? '' : 'none';
+      $('#errorRetry').hidden = !retry;
       $('#errorBanner').hidden = false;
+      $('#errorBanner').scrollIntoView({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' });
     }
     function clearError() { $('#errorBanner').hidden = true; }
     $('#errorRetry').onclick = () => { if (retryAction) retryAction(); };
@@ -514,149 +658,23 @@ D2,South,kits,STEM,120,80000,25000,90,true</textarea>
       try { clearError(); return await fn(...args); }
       catch (e) { showError(e.message, e.retryable === false ? null : () => guard(fn)(...args)); }
     };
-
-    // ---------------------------------------------------------------- scenarios
-    function syncPresetInputs() {
-      const mode = $('#presetSelect').value;
-      $('#stateSelect').style.display = mode === 'nigeria_state' ? 'block' : 'none';
-      $('#countrySelect').style.display = mode === 'country_profile' ? 'block' : 'none';
-    }
-    $('#presetSelect').onchange = syncPresetInputs;
-    $('#toggleCsvBtn').onclick = () => {
-      const b = $('#csvBox');
-      b.style.display = b.style.display === 'none' ? 'block' : 'none';
-    };
-
-    // Show a scenario the server returned and recalculate everything for it.
-    async function applyScenario(data) {
-      commandData = data;
-      scenarioId = data.scenario_id;
-      $('#stressBody').innerHTML = STRESS_PROMPT;
-      $('#customStressOut').innerHTML = '';
-      $('#mcBody').innerHTML = MC_PROMPT;
-      $('#askOutput').style.display = 'none';
-      syncHeader();
-      await runPlan();
-    }
-    const selectScenario = guard(async body => applyScenario(await post('scenarios/select', body)));
-
-    $('#loadPresetBtn').onclick = () => selectScenario({
-      preset_id: $('#presetSelect').value,
-      state_name: $('#stateSelect').value || 'Oyo',
-      country_code: $('#countrySelect').value || null
-    });
-
-    $('#uploadCsvBtn').onclick = guard(async () => {
-      const budget = Number($('#csvBudget').value);
-      if (!Number.isFinite(budget) || budget < 0) throw userError('Enter a budget of zero or more.');
-      const data = await post('scenarios/upload-csv', {
-        csv_text: $('#csvInput').value,
-        budget: Math.round(budget),
-        currency_symbol: $('#csvCurrency').value,
-        title: 'Custom Uploaded Scenario'
-      });
-      $('#csvBox').style.display = 'none';
-      await applyScenario(data);
-    });
-
-    document.querySelectorAll('[data-plan]').forEach(btn => {
-      btn.onclick = () => {
-        chosen = btn.dataset.plan;
-        document.querySelectorAll('[data-plan]').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        guard(runPlan)();
-      };
-    });
-
-    document.querySelectorAll('[data-view]').forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
-        btn.classList.add('active');
-        $('#' + btn.dataset.view).classList.add('on');
-        if (btn.dataset.view === 'mapView' && !mapMounted) mountMap();
-        if (btn.dataset.view === 'mapView' && map) setTimeout(() => map.resize(), 80);
-      };
-    });
-
-    async function boot() {
-      loadEvidence();   // the evidence does not depend on the planning engine
-      loadCase();
-      try {
-        clearError();
-        const [cat, cmd] = await Promise.all([api('scenarios/catalog'), api('command')]);
-        catalog = cat;
-        if (cat.nigeria_states?.length) {
-          $('#stateSelect').innerHTML = cat.nigeria_states.map(s =>
-            `<option value="${esc(s)}" ${s === 'Oyo' ? 'selected' : ''}>${esc(s)} State</option>`
-          ).join('');
-          $('#footerData').textContent += ' · Nigeria map: geoBoundaries LGAs & OpenStreetMap facility points';
-        } else {
-          // No Nigeria map data in this deployment: hide the features that need it.
-          $('#presetSelect').querySelector('[value="nigeria_state"]')?.remove();
-          document.querySelector('[data-view="mapView"]')?.remove();
-        }
-        if (cat.countries?.length) {
-          $('#countrySelect').innerHTML = cat.countries.map(c =>
-            `<option value="${esc(c.code)}" ${c.code === 'MOZ' ? 'selected' : ''}>${esc(c.name)}</option>`
-          ).join('');
-        } else {
-          $('#presetSelect').querySelector('[value="country_profile"]')?.remove();
-        }
-        await applyScenario(cmd);
-      } catch (e) {
-        $('#provBadge').textContent = 'Not available';
-        $('#scenarioTitle').textContent = 'The plan could not be calculated.';
-        showError(e.message, boot);
-      }
+    // Disable a button and show progress while its action runs.
+    async function busy(button, label, fn) {
+      const original = button.textContent;
+      button.disabled = true; button.textContent = label;
+      try { return await fn(); }
+      finally { button.disabled = false; button.textContent = original; }
     }
 
-    // Keep the scenario picker in step with the scenario on screen.
-    function syncPickerToScenario() {
-      const sel = $('#presetSelect');
-      const pick = v => { if (sel.querySelector(`[value="${v}"]`)) sel.value = v; };
-      if (scenarioId.startsWith('country-')) {
-        pick('country_profile');
-        const code = scenarioId.slice('country-'.length);
-        if ($('#countrySelect').querySelector(`[value="${code}"]`)) $('#countrySelect').value = code;
-      } else if (scenarioId.startsWith('nigeria-')) {
-        pick('nigeria_state');
-      } else if (scenarioId === 'demo') {
-        pick('demo_3x3');
-      } else if (!scenarioId.startsWith('upload-')) {
-        pick(scenarioId);
-      }
-      syncPresetInputs();
-    }
-
-    function syncHeader() {
-      const sc = commandData.scenario;
-      cur = sc.currency_symbol || '₦';
-      $('#provBadge').textContent = `${sc.classification} · ${money(sc.budget)}`;
-      $('#scenarioTitle').textContent = sc.title;
-      const entries = Object.entries(sc.clusters);
-      $('#cDisable').innerHTML = `<option value="">None</option>` +
-        entries.map(([cid, c]) => `<option value="${esc(cid)}">${esc(c.short_name)}</option>`).join('');
-      syncPickerToScenario();
-      renderDerivation();
-      if (evidence) renderEvidence();
-      renderCompare();
-    }
-
-    async function loadCase() {
-      try {
-        const c = await api('cases/LEAF-DEC-0001');
-        $('#caseBadge').textContent = `${c.case_id} · ${c.approval_status}`;
-      } catch (e) {}
-    }
-
-    // ---------------------------------------------------------------- evidence
+    // ------------------------------------------------------------------ step 1: evidence
     async function loadEvidence() {
       try {
         evidence = await api('evidence');
         renderEvidence();
+        renderPlaces();
       } catch (e) {
-        $('#evidenceLead').textContent = 'The evidence could not be loaded.';
+        $('#evidenceLead').textContent = 'The evidence could not be loaded. The planning lab below still works.';
+        $('#placeBody').innerHTML = '<tr><td colspan="7" class="note">Country evidence is unavailable.</td></tr>';
       }
     }
 
@@ -666,285 +684,503 @@ D2,South,kits,STEM,120,80000,25000,90,true</textarea>
       const h = evidence.headlines, o = evidence.outlook_2030;
       const w = h.world_out_of_school_millions, s = h.ssa_out_of_school_millions, m = h.largest_retention_cliff;
       const ssa = o.regions['Sub-Saharan Africa'];
-      $('#evidenceLead').innerHTML =
-        `Children out of school worldwide fell from <b>${Math.round(w['2000'])}M</b> (2000) to <b>${Math.round(w['2019'])}M</b> (2019), ` +
-        `but Sub-Saharan Africa rose from <b>${Math.round(s['2000'])}M</b> to <b>${Math.round(s['2019'])}M</b>. ` +
-        `Kits bought for children who leave before secondary school, or who sit in class without learning, are wasted resources.`;
+      $('#evidenceLead').textContent =
+        `Since 2000 the world cut out-of-school children from ${Math.round(w['2000'])}M to ${Math.round(w['2019'])}M. ` +
+        `Sub-Saharan Africa went the other way, from ${Math.round(s['2000'])}M to ${Math.round(s['2019'])}M. ` +
+        `A kit bought for a child who drops out is a wasted resource.`;
       $('#evidenceCards').innerHTML = `
-        <div class="ev-card">
-          <div class="ev-label">Sub-Saharan Africa's share of the world's out-of-school children (2019)</div>
-          <div class="ev-val">${h.ssa_share_of_world_2019_pct}%</div>
-          <div class="ev-label">${s['2019']}M children · ${h.ssa_female_share_2019_pct}% girls</div>
+        <div class="card">
+          <div class="stat-num">${h.ssa_share_of_world_2019_pct}%</div>
+          <p>of the world's out-of-school children live in Sub-Saharan Africa. ${h.ssa_female_share_2019_pct}% are girls.</p>
         </div>
-        <div class="ev-card">
-          <div class="ev-label">${esc(m.name)}: primary vs secondary enrolment</div>
-          <div class="ev-val">${m.primary_net_pct}% → ${m.secondary_net_pct}%</div>
-          <div class="ev-label">Largest drop-off in the data</div>
+        <div class="card">
+          <div class="stat-num warn">${m.primary_net_pct}% → ${m.secondary_net_pct}%</div>
+          <p>${esc(m.name)}: children in primary school, then in secondary. The largest drop in the data.</p>
         </div>
-        <div class="ev-card">
-          <div class="ev-label">Countries losing 40+ points between primary and secondary</div>
-          <div class="ev-val">${h.countries_with_retention_cliff_40pp_plus}</div>
-          <div class="ev-label">of ${evidence.coverage.with_retention_cliff} with enrolment data</div>
+        <div class="card">
+          <div class="stat-num">${h.countries_with_retention_cliff_40pp_plus} of ${evidence.coverage.with_retention_cliff}</div>
+          <p>countries lose 40 points or more between primary and secondary school.</p>
         </div>
-        <div class="ev-card">
-          <div class="ev-label">Sub-Saharan Africa by 2030, if the trend continues</div>
-          <div class="ev-val">${Math.round(ssa.forecast_2030_millions)}M</div>
-          <div class="ev-label">80% range ${ssa.interval80_2030_millions[0]}–${ssa.interval80_2030_millions[1]}M · ${o.ssa_share_of_world_2030_pct}% of the world total</div>
+        <div class="card">
+          <div class="stat-num warn">${Math.round(ssa.forecast_2030_millions)}M</div>
+          <p>out of school in Sub-Saharan Africa by 2030 if the trend continues (80% range ${ssa.interval80_2030_millions[0]}–${ssa.interval80_2030_millions[1]}M).</p>
         </div>`;
+      $('#outlookNote').textContent = `About the 2030 figure: ${o.caveat}`;
+    }
 
+    // ------------------------------------------------------------------ step 2: places and scenarios
+    function renderPlaces() {
+      if (!evidence) return;
       const buildable = new Set(catalog ? catalog.countries.map(c => c.code) : []);
+      const dir = placeSort === 'learning_gap_years' ? 1 : -1;   // learning gap: most negative first
       const rows = evidence.countries
-        .filter(c => c.retention_cliff_pp != null)
-        .sort((a, b) => b.retention_cliff_pp - a.retention_cliff_pp)
+        .filter(c => c[placeSort] != null && c.retention_cliff_pp != null)
+        .sort((a, b) => dir * (a[placeSort] - b[placeSort]))
         .slice(0, 10);
-      $('#evidenceBody').innerHTML = rows.map(c => {
+      $('#placeBody').innerHTML = rows.map(c => {
         const inUse = scenarioId === 'country-' + c.code;
-        return `<tr class="${inUse ? 'in-use' : ''}">
-          <td><b>${esc(c.name)}</b></td>
-          <td class="num">${c.primary_net_pct}%</td>
-          <td class="num">${c.secondary_net_pct}%</td>
-          <td class="num" style="color:var(--danger)"><b>${c.retention_cliff_pp} pts</b></td>
-          <td class="num">${fmtInt(c.out_of_school)}</td>
-          <td class="num">${c.lays ?? '—'}</td>
-          <td class="num">${inUse ? '<span class="tag sourced">In the lab</span>'
-            : buildable.has(c.code) ? `<button class="btn sm" data-country="${esc(c.code)}">Use</button>` : ''}</td>
+        const width = Math.max(0, Math.min(100, c.retention_cliff_pp));
+        return `<tr class="${inUse ? 'is-selected' : ''}">
+          <th scope="row">${esc(c.name)}</th>
+          <td class="r">${c.primary_net_pct}%</td>
+          <td class="r">${c.secondary_net_pct}%</td>
+          <td><div class="meter"><span class="track"><span class="fill unmet" style="width:${width}%"></span></span><strong>${c.retention_cliff_pp} pts</strong></div></td>
+          <td class="r">${fmt(c.out_of_school)}</td>
+          <td class="r">${c.lays ?? '—'}${placeSort === 'learning_gap_years' && c.learning_gap_years != null ? `<span class="same-note">${c.learning_gap_years > 0 ? '+' : ''}${c.learning_gap_years} vs expected</span>` : ''}</td>
+          <td class="r">${inUse ? '<span class="in-lab">In the lab ✓</span>'
+            : buildable.has(c.code) ? `<button class="btn outline" type="button" data-country="${esc(c.code)}" aria-label="Use ${esc(c.name)}">Use</button>` : ''}</td>
         </tr>`;
       }).join('');
-      $('#evidenceNote').innerHTML =
-        `<b>2030 outlook:</b> ${esc(o.caveat)}<br>` +
-        `Source: UNESCO UIS and World Bank via Our World in Data (the hackathon datasets). Net enrolment, latest 2015–2020; ` +
-        `out-of-school, latest 2015–2019. National averages rank countries, not schools.`;
     }
-    $('#evidenceBody').onclick = e => {
+    $('#placeSort').addEventListener('click', e => {
+      const chip = e.target.closest('[data-sort]');
+      if (!chip) return;
+      placeSort = chip.dataset.sort;
+      $$('#placeSort .chip').forEach(c => c.setAttribute('aria-pressed', String(c === chip)));
+      renderPlaces();
+    });
+    $('#placeBody').addEventListener('click', e => {
       const btn = e.target.closest('[data-country]');
-      if (btn) selectScenario({ preset_id: 'country_profile', country_code: btn.dataset.country });
+      if (btn) selectScenario({ preset_id: 'country_profile', country_code: btn.dataset.country }, btn);
+    });
+
+    function syncPresetInputs() {
+      const mode = $('#presetSelect').value;
+      $('#stateField').hidden = mode !== 'nigeria_state';
+      $('#countryField').hidden = mode !== 'country_profile';
+    }
+    $('#presetSelect').onchange = syncPresetInputs;
+    $('#toggleCsvBtn').onclick = () => {
+      const box = $('#csvBox');
+      box.hidden = !box.hidden;
+      $('#toggleCsvBtn').setAttribute('aria-expanded', String(!box.hidden));
+      if (!box.hidden) $('#csvInput').focus();
     };
 
-    // How this scenario's requests were derived, read from the scenario itself.
-    function renderDerivation() {
-      const prov = commandData.scenario.provenance || {};
-      const skus = commandData.scenario.skus;
-      const derived = (prov.derivation || []).map(d =>
-        `<li><b>${esc(skus[d.sku_id] ? skus[d.sku_id].name : d.sku_id)}</b> ` +
-        `<span class="tag ${String(d.basis).startsWith('Sourced') ? 'sourced' : ''}">${esc(d.basis)}</span><br>${esc(d.explanation)}</li>`).join('');
-      const assumed = (prov.illustrative_inputs || []).map(x => `<li>${esc(x)}</li>`).join('');
-      $('#evidenceDetail').innerHTML = derived
-        ? `<b>How this scenario's requests come from the data</b>
-           <ul style="margin:6px 0 8px 18px;padding:0;">${derived}</ul>
-           ${assumed ? `<b>Assumptions (not from the data)</b><ul style="margin:6px 0 0 18px;padding:0;">${assumed}</ul>` : ''}`
-        : `<b>This scenario's requests were entered directly</b> (${esc(commandData.scenario.classification || 'illustrative')}). ` +
-          `Pick a country in the table above to build a scenario from its data.`;
+    // Show a scenario the server returned and recalculate everything for it.
+    async function applyScenario(data, scrollToAsks = false) {
+      commandData = data;
+      scenarioId = data.scenario_id;
+      $('#stressBody').innerHTML = '';
+      $('#mcBody').innerHTML = '';
+      $('#customStressOut').innerHTML = '';
+      $('#askOutput').hidden = true;
+      renderScenario();
+      await runPlan();
+      if (scrollToAsks) $('#asks').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+    }
+    const selectScenario = guard(async (body, button) => {
+      const load = async () => applyScenario(await post('scenarios/select', body), true);
+      return button ? busy(button, 'Loading…', load) : load();
+    });
+
+    $('#loadPresetBtn').onclick = () => selectScenario({
+      preset_id: $('#presetSelect').value,
+      state_name: $('#stateSelect').value || 'Oyo',
+      country_code: $('#countrySelect').value || null,
+    }, $('#loadPresetBtn'));
+
+    $('#uploadCsvBtn').onclick = guard(async () => {
+      const budget = Number($('#csvBudget').value);
+      if (!Number.isFinite(budget) || budget < 0) throw userError('Enter a budget of zero or more.');
+      await busy($('#uploadCsvBtn'), 'Checking your data…', async () => {
+        const data = await post('scenarios/upload-csv', {
+          csv_text: $('#csvInput').value,
+          budget: Math.round(budget),
+          currency_symbol: $('#csvCurrency').value,
+          title: 'My scenario',
+        });
+        $('#csvBox').hidden = true;
+        $('#toggleCsvBtn').setAttribute('aria-expanded', 'false');
+        await applyScenario(data, true);
+      });
+    });
+
+    // Keep the scenario picker in step with the scenario on screen.
+    function syncPickerToScenario() {
+      const sel = $('#presetSelect');
+      const pick = v => { if (sel.querySelector(`[value="${v}"]`)) sel.value = v; };
+      if (scenarioId.startsWith('country-')) {
+        pick('country_profile');
+        const code = scenarioId.slice('country-'.length);
+        if ($('#countrySelect').querySelector(`[value="${code}"]`)) $('#countrySelect').value = code;
+      } else if (scenarioId.startsWith('nigeria-')) pick('nigeria_state');
+      else if (scenarioId === 'demo') pick('demo_3x3');
+      else if (!scenarioId.startsWith('upload-')) pick(scenarioId);
+      syncPresetInputs();
     }
 
-    // ---------------------------------------------------------------- the plan
-    async function runPlan() {
-      const r = await post('runs', { plan_key: chosen, scenario_id: scenarioId });
-      if (r.status !== 'optimal') throw userError(r.error || 'The optimiser could not find a plan for this scenario.');
-      const s = r.summary, sc = commandData.scenario;
+    function basisTag(basis, kind) {
+      if (kind === 'upload') return '<span class="tag assumed">Your data, not verified</span>';
+      if (!basis) return '<span class="tag assumed">Assumption</span>';
+      if (basis === 'Sourced indicator') return '<span class="tag data">From the data</span>';
+      if (String(basis).startsWith('Sourced')) return '<span class="tag data">From the data × an assumed scale</span>';
+      return '<span class="tag assumed">Assumption</span>';
+    }
 
-      $('#kpis').innerHTML = `
-        <div class="kpi"><small>Delivered</small><b>${fmtInt(s.resource_units_supplied)}</b><span>of ${fmtInt(s.total_demand_units)} needed</span></div>
-        <div class="kpi"><small>Needs Met</small><b>${s.overall_fulfilment_pct}%</b><span>Lowest cluster: ${s.min_cluster_fulfilment_pct}%</span></div>
-        <div class="kpi"><small>Reused</small><b>${fmtInt(s.reusable_units_deployed)}/${fmtInt(s.total_reusable_stock)}</b><span>${s.reuse_stock_utilization_pct}% stock used</span></div>
-        <div class="kpi"><small>Saved by Reuse</small><b>${money(s.avoided_procurement_cost)}</b><span>Spent: ${money(s.total_spend)}</span></div>
-      `;
+    // Everything on the page that describes the scenario is drawn from it here.
+    function renderScenario() {
+      const sc = commandData.scenario;
+      const clusters = Object.entries(sc.clusters), skus = Object.entries(sc.skus);
+      const prov = sc.provenance || {};
+      const derivation = Object.fromEntries((prov.derivation || []).map(d => [d.sku_id, d]));
+      const total = sid => clusters.reduce((t, [, c]) => t + (c.demand[sid] || 0), 0);
+      const stock = skus.reduce((t, [, k]) => t + k.reusable_stock, 0);
+      cur = sc.currency_symbol || '₦';
 
-      const base = commandData.plans.procurement_baseline;
-      const diff = s.resource_units_supplied - base.resource_units_supplied;
-      $('#headlineDelta').textContent =
-        `${r.plan_name}: ${diff >= 0 ? '+' + fmtInt(diff) : fmtInt(diff)} units vs Buy New · needs met ${base.overall_fulfilment_pct}% → ${s.overall_fulfilment_pct}%`;
+      $('#scenarioPill').textContent = `${sc.title} · ${money(sc.budget)}`;
+      $('#asks-h').textContent = prov.country
+        ? `What a ${prov.country.name} pilot asks for, and why`
+        : 'What this scenario asks for, and why';
+      $('#scenarioDescription').textContent =
+        `${sc.description ? sc.description + ' ' : ''}Budget ${money(sc.budget)}, ${fmt(clusters.reduce((t, [, c]) => t + skus.reduce((u, [sid]) => u + c.demand[sid], 0), 0))} kits requested by ` +
+        `${clusters.length} cluster${clusters.length === 1 ? '' : 's'}, ${fmt(stock)} reusable kits in storage.`;
+      $('#baselineHint').textContent = stock ? `Ignore the ${fmt(stock)} kits in storage.` : 'There are no kits in storage.';
 
-      $('#clusterBars').innerHTML = Object.entries(sc.clusters).map(([cid, c]) => {
-        const pct = s.cluster_fulfilment_pct[cid] ?? 0;
-        return `<div class="bar-card">
-          <div style="display:flex;justify-content:space-between;font-size:11.5px;"><b>${esc(c.short_name)}</b><b>${pct}%</b></div>
-          <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, pct)}%"></div></div>
+      $('#kitCards').innerHTML = skus.map(([sid, k], i) => {
+        const d = derivation[sid];
+        const served = !d && (k.learners_served || 1) > 1 ? ` Each serves ${k.learners_served} learners.` : '';
+        return `<div class="card">
+          <svg class="kit-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${KIT_ICONS[i % KIT_ICONS.length]}</svg>
+          <h3>${esc(k.name)} <span class="kit-count">· ${fmt(total(sid))}</span></h3>
+          <p>${esc(d ? d.explanation : (k.why || 'Requested directly in this scenario.'))}${served}</p>
+          <p class="kit-facts">New ${money(k.new_cost)} · reused ${money(k.reuse_cost)} · ${fmt(k.reusable_stock)} in storage</p>
+          ${basisTag(d && d.basis, sc.kind)}
         </div>`;
       }).join('');
+
+      $('#clusterBody').innerHTML = clusters.map(([cid, c]) => `
+        <tr><th scope="row">${esc(c.short_name || c.name || cid)}</th>
+        <td class="r">${fmt(skus.reduce((u, [sid]) => u + c.demand[sid], 0))}</td>
+        <td>${esc(c.priority_note || '')}</td></tr>`).join('');
+
+      $('#cDisable').innerHTML = '<option value="">None</option>' +
+        clusters.map(([cid, c]) => `<option value="${esc(cid)}">${esc(c.short_name || cid)}</option>`).join('');
+
+      // What is real, what is assumed: read from the scenario's own provenance.
+      const real = prov.country || sc.kind === 'global'
+        ? 'Enrolment, learning and out-of-school figures (UNESCO UIS, World Bank).'
+        : sc.kind === 'nigeria_state' ? 'Local government boundaries and mapped facility counts (open map data).'
+        : sc.kind === 'upload' ? 'Nothing has been verified: these inputs were supplied by you.'
+        : 'Nothing in this benchmark is real data.';
+      const assumed = (prov.illustrative_inputs || []).length
+        ? `<ul>${prov.illustrative_inputs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`
+        : `<p>${sc.kind === 'upload' ? 'Everything you entered is taken as given.' : 'Requests, costs, stored kits and the budget.'}</p>`;
+      $('#trustBody').innerHTML = `<p><strong>Real:</strong> ${esc(real)}</p><p><strong>Assumed:</strong></p>${assumed}`;
+
+      syncPickerToScenario();
+      renderPlaces();
+      renderCompare();
+    }
+
+    // ------------------------------------------------------------------ steps 3 and 4: priority and plan
+    $$('[data-plan]').forEach(btn => {
+      btn.onclick = () => {
+        chosen = btn.dataset.plan;
+        $$('[data-plan]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        guard(runPlan)();
+      };
+    });
+
+    async function runPlan() {
+      const section = $('#plan');
+      section.setAttribute('aria-busy', 'true');
+      let r;
+      try {
+        r = await post('runs', { plan_key: chosen, scenario_id: scenarioId });
+      } finally {
+        section.removeAttribute('aria-busy');
+      }
+      if (r.status !== 'optimal') throw userError(r.error || 'The optimiser could not find a plan for this scenario.');
+      lastRun = r;
+      const s = r.summary, sc = commandData.scenario;
+      const base = commandData.plans.procurement_baseline;
+      const diff = s.resource_units_supplied - base.resource_units_supplied;
+
+      // The result as a sentence first; the numbers sit underneath.
+      let headline;
+      if (chosen === 'procurement_baseline') headline = `${fmt(s.resource_units_supplied)} kits reach learners when everything is bought new.`;
+      else if (diff > 0) headline = `${fmt(s.resource_units_supplied)} kits reach learners. That is ${fmt(diff)} more than buying everything new.`;
+      else if (diff === 0) headline = `${fmt(s.resource_units_supplied)} kits reach learners, the same as buying everything new.`;
+      else headline = `${fmt(s.resource_units_supplied)} kits reach learners, ${fmt(-diff)} fewer than buying everything new.`;
+      $('#planHeadline').textContent = headline;
+      $('#planSub').textContent = chosen === 'procurement_baseline'
+        ? `This is the comparison point: the kits in storage stay unused. ${s.overall_fulfilment_pct}% of needs are met on the ${money(sc.budget)} budget.`
+        : `Same ${money(sc.budget)} budget. Needs met ${s.overall_fulfilment_pct >= base.overall_fulfilment_pct ? 'rise' : 'move'} from ${base.overall_fulfilment_pct}% to ${s.overall_fulfilment_pct}%, and reuse avoids ${money(s.avoided_procurement_cost)} of new purchases.`;
+
+      $('#planStats').innerHTML = `
+        <div class="plan-stat"><small>Kits delivered</small><b>${fmt(s.resource_units_supplied)}</b><span>of ${fmt(s.total_demand_units)} requested</span></div>
+        <div class="plan-stat"><small>Needs met</small><b>${s.overall_fulfilment_pct}%</b><span>least-served cluster ${s.min_cluster_fulfilment_pct}%</span></div>
+        <div class="plan-stat"><small>Kits reused</small><b>${fmt(s.reusable_units_deployed)}</b><span>of ${fmt(s.total_reusable_stock)} in storage</span></div>
+        <div class="plan-stat"><small>Spent</small><b>${money(s.total_spend)}</b><span>${money(s.avoided_procurement_cost)} saved by reuse</span></div>`;
+
+      const clusters = Object.entries(sc.clusters);
+      $('#clusterBars').className = 'cluster-bars' + (clusters.length > 4 ? ' many' : '');
+      $('#clusterBars').innerHTML = clusters.map(([cid, c]) => {
+        const pct = s.cluster_fulfilment_pct[cid] ?? 0;
+        return `<div class="cluster-bar">
+          <div class="row"><strong>${esc(c.short_name || c.name || cid)}</strong><span><strong>${pct}%</strong> of needs met</span></div>
+          <div class="track" role="img" aria-label="${pct}% of needs met"><span class="fill met" style="width:${Math.max(0, Math.min(100, pct))}%"></span></div>
+        </div>`;
+      }).join('');
+
+      // The biggest remaining gap, in words.
+      const unmetBySku = {};
+      r.allocation.forEach(row => { unmetBySku[row.sku_name] = (unmetBySku[row.sku_name] || 0) + row.unmet_units; });
+      const gaps = Object.entries(unmetBySku).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+      $('#unmetCallout').innerHTML = gaps.length
+        ? `<div class="callout warn"><strong>Still unmet:</strong> ${fmt(s.unmet_demand_units)} kits${gaps.length === 1
+            ? `, all of them ${esc(gaps[0][0])}.`
+            : `. The largest gap is ${esc(gaps[0][0])} (${fmt(gaps[0][1])}), then ${esc(gaps[1][0])} (${fmt(gaps[1][1])}).`}</div>`
+        : `<div class="callout ok"><strong>Every request is met</strong> under this plan.</div>`;
 
       $('#allocBody').innerHTML = r.allocation.map(row => `
         <tr>
-          <td>${esc(row.cluster_name)}</td>
-          <td>${esc(row.sku_name)}</td>
-          <td class="num">${row.demand}</td>
-          <td class="num" style="color:var(--lime)">${row.reuse_units}</td>
-          <td class="num">${row.new_units}</td>
-          <td class="num" style="color:${row.unmet_units ? 'var(--gold)' : 'var(--muted)'}">${row.unmet_units}</td>
-          <td class="num"><b>${row.fulfilment_pct}%</b></td>
-        </tr>
-      `).join('');
+          <th scope="row">${esc(row.cluster_name)}</th>
+          <td data-label="Kit">${esc(row.sku_name)}</td>
+          <td class="r" data-label="Requested">${fmt(row.demand)}</td>
+          <td class="r" data-label="Reused">${fmt(row.reuse_units)}</td>
+          <td class="r" data-label="Bought new">${fmt(row.new_units)}</td>
+          <td class="r ${row.unmet_units ? 'delta-down' : ''}" data-label="Unmet">${fmt(row.unmet_units)}</td>
+          <td class="r" data-label="Met"><strong>${row.fulfilment_pct}%</strong></td>
+        </tr>`).join('');
 
       renderCompare();
-
-      const checks = Object.entries(r.receipt.constraint_checks)
-        .filter(([k]) => k !== 'all_passed')
-        .map(([k, v]) => `<li>${v ? '✅' : '❌'} ${esc(k.replace(/_/g, ' '))}</li>`).join('');
-      const lims = r.receipt.known_limitations.map(l => `<li>${esc(l)}</li>`).join('');
-      $('#receiptReadable').innerHTML = `
-        <div style="color:var(--ink);margin-bottom:6px;"><b>${esc(sc.title)}</b> (${esc(r.scenario_id)}) · ${esc(r.plan_name)} · ${esc(r.receipt.selected_policy.solver_status)}</div>
-        <div class="muted" style="margin-bottom:6px;">Goal: ${esc(r.receipt.selected_policy.primary_objective)}; then: ${esc(r.receipt.selected_policy.secondary_objective)}.</div>
-        <ul style="margin:4px 0 10px 18px;padding:0;color:var(--ink);">${checks}</ul>
-        <ul style="margin:4px 0 0 18px;padding:0;">${lims}</ul>
-      `;
-
-      log(`Ran ${r.plan_name}: ${s.resource_units_supplied} units (${s.overall_fulfilment_pct}% of needs)`);
+      renderReceipt(r);
     }
 
     function renderCompare() {
       if (!commandData) return;
-      const labels = {
-        procurement_baseline: 'Buy New Only',
-        coverage_first: 'Most Requests',
-        equity_first: 'Protect Lowest',
-        circularity_first: 'Reuse First',
-      };
       // When two priorities lead to the same outcome, say so instead of implying a trade-off.
       const outcome = p => [p.resource_units_supplied, p.overall_fulfilment_pct, p.min_cluster_fulfilment_pct, p.reusable_units_deployed, p.total_spend].join('|');
       const seen = {};
       $('#compareBody').innerHTML = Object.entries(commandData.plans).map(([k, p]) => {
-        if (p.status) return `<tr><td><b>${labels[k] || esc(k)}</b></td><td colspan="5" class="muted">${esc(p.error || p.status)}</td></tr>`;
+        const name = PLAN[k] || k;
+        if (p.status) return `<tr><th scope="row">${esc(name)}</th><td colspan="5" class="note">${esc(p.error || p.status)}</td></tr>`;
         const twin = seen[outcome(p)];
-        seen[outcome(p)] = seen[outcome(p)] || labels[k];
-        return `
-        <tr class="${k === chosen ? 'hl' : ''}">
-          <td><b>${labels[k] || esc(k)}</b>${twin ? `<br><span class="muted" style="font-size:11px;">Same outcome as “${twin}” here: these priorities do not conflict in this scenario</span>` : ''}</td>
-          <td class="num">${fmtInt(p.resource_units_supplied)}</td>
-          <td class="num">${p.overall_fulfilment_pct}%</td>
-          <td class="num">${p.min_cluster_fulfilment_pct}%</td>
-          <td class="num">${fmtInt(p.reusable_units_deployed)}</td>
-          <td class="num">${money(p.avoided_procurement_cost)}</td>
+        seen[outcome(p)] = seen[outcome(p)] || name;
+        const selected = k === chosen;
+        return `<tr class="${selected ? 'is-selected' : ''}">
+          <th scope="row">${esc(name)}${selected ? ' ✓<span class="visually-hidden"> (selected)</span>' : ''}${twin ? `<span class="same-note">Same outcome as “${esc(twin)}” here: these priorities do not conflict in this scenario.</span>` : ''}</th>
+          <td class="r" data-label="Kits delivered">${fmt(p.resource_units_supplied)}</td>
+          <td class="r" data-label="Needs met">${p.overall_fulfilment_pct}%</td>
+          <td class="r" data-label="Least-served cluster">${p.min_cluster_fulfilment_pct}%</td>
+          <td class="r" data-label="Kits reused">${fmt(p.reusable_units_deployed)}</td>
+          <td class="r" data-label="Saved by reuse">${money(p.avoided_procurement_cost)}</td>
         </tr>`;
       }).join('');
     }
 
-    // ---------------------------------------------------------------- stress tests
-    $('#stressBtn').onclick = guard(async () => {
-      document.querySelector('[data-view="stressView"]').click();
-      $('#stressBody').textContent = 'Running 4 shocks…';
-      let res;
-      try { res = await post('stress-test', { plan_key: chosen, scenario_id: scenarioId }); }
-      catch (e) { $('#stressBody').innerHTML = STRESS_PROMPT; throw e; }
-      $('#stressBody').innerHTML = `<table>
-        <thead><tr><th>Shock</th><th class="num">Units</th><th class="num">Delta</th><th class="num">Needs Met</th><th class="num">Lowest</th></tr></thead>
-        <tbody>${res.results.map(x => x.is_optimal ? `
-          <tr>
-            <td><b>${esc(x.label)}</b></td>
-            <td class="num">${fmtInt(x.summary.resource_units_supplied)}</td>
-            <td class="num" style="color:${x.deltas.units_supplied < 0 ? 'var(--danger)' : 'var(--lime)'}">${x.deltas.units_supplied >= 0 ? '+' : ''}${x.deltas.units_supplied}</td>
-            <td class="num">${x.summary.overall_fulfilment_pct}%</td>
-            <td class="num">${x.summary.min_cluster_fulfilment_pct}%</td>
-          </tr>` : `<tr><td><b>${esc(x.label)}</b></td><td colspan="4">${esc(x.error || x.status)}</td></tr>`).join('')}
-        </tbody></table>`;
-      log(`Stress-tested ${res.plan_name}`);
-    });
+    function renderReceipt(r) {
+      const receipt = r.receipt;
+      const checks = Object.entries(receipt.constraint_checks)
+        .filter(([k]) => k !== 'all_passed')
+        .map(([k, v]) => `<li><span class="${v ? 'pass' : 'fail'}">${v ? '✓ Passed' : '✗ Failed'}</span> · ${esc(k.replace(/_/g, ' '))}</li>`).join('');
+      const derived = (receipt.data_provenance.scenario_derivation || [])
+        .map(d => `<li>${esc(d.explanation)}</li>`).join('');
+      $('#receiptReadable').innerHTML = `
+        <p><strong>${esc(receipt.scenario_title || commandData.scenario.title)}</strong> (${esc(r.scenario_id)}) · ${esc(PLAN[r.plan_key] || r.plan_name)} · solver result: ${esc(receipt.selected_policy.solver_status)}</p>
+        <p class="note">Goal: ${esc(receipt.selected_policy.primary_objective)}. Then: ${esc(receipt.selected_policy.secondary_objective)}.</p>
+        <p class="label">Hard rules checked after solving</p>
+        <ul class="checks">${checks}</ul>
+        ${derived ? `<p class="label">How the requests were derived</p><ul>${derived}</ul>` : ''}
+        <p class="label">Known limits</p>
+        <ul>${receipt.known_limitations.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
+    }
 
-    $('#runCustomBtn').onclick = guard(async () => {
-      const dis = $('#cDisable').value ? [$('#cDisable').value] : [];
-      $('#customStressOut').textContent = 'Solving…';
-      let res;
-      try {
-        res = await post('stress-test/custom', {
-          plan_key: chosen,
-          scenario_id: scenarioId,
-          budget_multiplier: Number($('#cBudget').value),
-          stock_multiplier: Number($('#cStock').value),
-          locked_fraction: Number($('#cLocked').value),
-          disabled_clusters: dis
-        });
-      } catch (e) { $('#customStressOut').textContent = ''; throw e; }
+    // ------------------------------------------------------------------ step 5: tests, receipt, approval
+    $('#stressBtn').onclick = guard(() => busy($('#stressBtn'), 'Running four tests…', async () => {
+      const res = await post('stress-test', { plan_key: chosen, scenario_id: scenarioId });
+      $('#stressBody').innerHTML = `
+        <div class="table-scroll"><table class="wide-560 stack">
+          <caption class="label">Four tests on “${esc(PLAN[chosen])}”</caption>
+          <thead><tr><th scope="col">If this happens</th><th scope="col" class="r">Kits</th><th scope="col" class="r">Change</th><th scope="col" class="r">Needs met</th><th scope="col" class="r">Least-served</th></tr></thead>
+          <tbody>${res.results.map(x => x.is_optimal ? `
+            <tr>
+              <th scope="row">${esc(x.label)}<span class="same-note">${esc(x.description)}</span></th>
+              <td class="r" data-label="Kits">${fmt(x.summary.resource_units_supplied)}</td>
+              <td class="r ${x.deltas.units_supplied < 0 ? 'delta-down' : 'delta-up'}" data-label="Change">${x.deltas.units_supplied > 0 ? '+' : ''}${fmt(x.deltas.units_supplied)}</td>
+              <td class="r" data-label="Needs met">${x.summary.overall_fulfilment_pct}%</td>
+              <td class="r" data-label="Least-served">${x.summary.min_cluster_fulfilment_pct}%</td>
+            </tr>` : `<tr><th scope="row">${esc(x.label)}</th><td colspan="4">No workable plan: ${esc(x.error || x.status)}</td></tr>`).join('')}
+          </tbody></table></div>`;
+    }));
+
+    $('#mcBtn').onclick = guard(() => busy($('#mcBtn'), `Running ${MC_RUNS} shocks…`, async () => {
+      const res = await post('stress-test/monte-carlo', { n_runs: MC_RUNS, scenario_id: scenarioId });
+      $('#mcBody').innerHTML = `
+        <div class="table-scroll"><table class="wide-560 stack">
+          <caption class="label">${res.n_runs} random shocks, all four priorities</caption>
+          <thead><tr><th scope="col">Priority</th><th scope="col" class="r">Holds up</th><th scope="col" class="r">Mean needs met</th><th scope="col" class="r">Worst 10%</th><th scope="col" class="r">Mean kits reused</th></tr></thead>
+          <tbody>${Object.entries(res.policies).map(([k, p]) => `
+            <tr class="${k === chosen ? 'is-selected' : ''}">
+              <th scope="row">${esc(PLAN[k] || p.plan_name)}${k === chosen ? ' ✓' : ''}</th>
+              <td class="r" data-label="Holds up">${p.survival_rate_pct}%</td>
+              <td class="r" data-label="Mean needs met">${p.mean_fulfilment_pct}%</td>
+              <td class="r" data-label="Worst 10%">${p.p10_fulfilment_pct}%</td>
+              <td class="r" data-label="Mean kits reused">${fmt(Math.round(p.mean_reuse_units))}</td>
+            </tr>`).join('')}
+          </tbody></table></div>
+        <p class="note">Each shock combines a budget cut, lost stock, higher reuse costs and extra requests. “Holds up” is the share of shocks where every reachable cluster still gets at least ${res.equity_floor_pct}% of its needs.
+        ${res.stopped_early ? ` Stopped at the time limit: ${res.n_runs} of ${res.trials_requested} shocks completed.` : ''}</p>`;
+    }));
+
+    $('#runCustomBtn').onclick = guard(() => busy($('#runCustomBtn'), 'Recalculating…', async () => {
+      const cut = $('#cDisable').value ? [$('#cDisable').value] : [];
+      const res = await post('stress-test/custom', {
+        plan_key: chosen,
+        scenario_id: scenarioId,
+        budget_multiplier: Number($('#cBudget').value),
+        stock_multiplier: Number($('#cStock').value),
+        locked_fraction: Number($('#cLocked').value),
+        disabled_clusters: cut,
+      });
       $('#customStressOut').innerHTML = res.is_optimal
-        ? `<div class="out-box"><b>Recovery Feasible:</b> ${fmtInt(res.summary.resource_units_supplied)} units (${res.deltas.units_supplied >= 0 ? '+' : ''}${res.deltas.units_supplied}) · ${res.summary.overall_fulfilment_pct}% of needs met</div>`
-        : `<div class="out-box" style="border-color:var(--danger);color:#fee2e2;"><b>Infeasible:</b> ${esc(res.error)}</div>`;
-    });
+        ? `<div class="callout ok"><strong>A recovery plan exists:</strong> ${fmt(res.summary.resource_units_supplied)} kits (${res.deltas.units_supplied > 0 ? '+' : ''}${fmt(res.deltas.units_supplied)} against the original plan), ${res.summary.overall_fulfilment_pct}% of needs met.</div>`
+        : `<div class="callout warn"><strong>No workable plan:</strong> ${esc(res.error)}</div>`;
+    }));
 
-    $('#mcBtn').onclick = guard(async () => {
-      document.querySelector('[data-view="mcView"]').click();
-      $('#mcBody').textContent = `Running ${MC_RUNS} random shocks…`;
-      let res;
-      try { res = await post('stress-test/monte-carlo', { n_runs: MC_RUNS, scenario_id: scenarioId }); }
-      catch (e) { $('#mcBody').innerHTML = MC_PROMPT; throw e; }
-      $('#mcBody').innerHTML = `<table>
-        <thead><tr><th>Policy</th><th class="num">Survival (≥${res.equity_floor_pct}%)</th><th class="num">Mean needs met</th><th class="num">Worst 10%</th><th class="num">Mean Reused</th></tr></thead>
-        <tbody>${Object.entries(res.policies).map(([k, p]) => `
-          <tr class="${k === chosen ? 'hl' : ''}">
-            <td><b>${esc(p.plan_name)}</b></td>
-            <td class="num" style="color:var(--lime)"><b>${p.survival_rate_pct}%</b></td>
-            <td class="num">${p.mean_fulfilment_pct}%</td>
-            <td class="num">${p.p10_fulfilment_pct}%</td>
-            <td class="num">${p.mean_reuse_units}</td>
-          </tr>`).join('')}
-        </tbody></table>
-        <div class="muted" style="margin-top:8px;">${res.n_runs} random combinations of budget, stock, cost and demand shocks, applied to all four priorities.
-        “Survival” is the share of shocks where every reachable cluster still gets at least ${res.equity_floor_pct}% of its needs.
-        ${res.stopped_early ? `<b>Stopped at the time limit: ${res.n_runs} of ${res.trials_requested} shocks completed.</b>` : ''}</div>`;
-      log(`Monte Carlo: ${res.n_runs} shocks × 4 policies`);
-    });
+    $('#downloadBtn').onclick = () => {
+      if (!lastRun) return;
+      const blob = new Blob([JSON.stringify(lastRun.receipt, null, 2)], { type: 'application/json' });
+      const link = Object.assign(document.createElement('a'), {
+        href: URL.createObjectURL(blob),
+        download: `leaf-receipt-${lastRun.scenario_id}-${lastRun.plan_key}.json`,
+      });
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    };
 
-    // ---------------------------------------------------------------- copilot, approval
-    document.querySelectorAll('.chip[data-q]').forEach(c => {
-      c.onclick = () => { $('#askInput').value = c.dataset.q; askCopilot(); };
-    });
-    $('#askBtn').onclick = askCopilot;
-    async function askCopilot() {
-      const q = $('#askInput').value.trim();
+    function showCaseStatus(status) {
+      const approved = status === 'APPROVED_FOR_PILOT';
+      const badge = $('#caseBadge');
+      badge.textContent = approved ? 'Approved for pilot ✓' : status === 'REQUIRES_REVISION' ? 'Needs revision' : 'Waiting for your approval';
+      badge.classList.toggle('approved', approved);
+    }
+    async function loadCase() {
+      try { showCaseStatus((await api('cases/LEAF-DEC-0001')).approval_status); } catch (e) { /* the badge keeps its default */ }
+    }
+    $('#approveBtn').onclick = guard(() => busy($('#approveBtn'), 'Recording approval…', async () => {
+      const c = await post('cases/LEAF-DEC-0001/approve', { approval_status: 'APPROVED_FOR_PILOT', reviewer_name: 'Education Planner', plan_key: chosen });
+      showCaseStatus(c.approval_status);
+    }));
+
+    // ------------------------------------------------------------------ assistant
+    async function ask(question) {
+      const q = question.trim();
       if (q.length < 3) return;
-      $('#askOutput').style.display = 'block';
-      $('#askOutput').textContent = 'Thinking…';
+      const out = $('#askOutput');
+      out.hidden = false;
+      out.textContent = 'Reading the receipt…';
       try {
-        const res = await post(`runs/${chosen}/ask`, { question: q, scenario_id: scenarioId });
-        $('#askOutput').textContent = res.answer;
+        out.textContent = (await post(`runs/${chosen}/ask`, { question: q, scenario_id: scenarioId })).answer;
       } catch (e) {
-        $('#askOutput').textContent = `Could not answer: ${e.message}`;
+        out.textContent = `Could not answer: ${e.message}`;
       }
     }
+    $$('.chip[data-q]').forEach(c => { c.onclick = () => { $('#askInput').value = c.dataset.q; ask(c.dataset.q); }; });
+    $('#askForm').addEventListener('submit', e => { e.preventDefault(); ask($('#askInput').value); });
 
-    $('#approveBtn').onclick = guard(async () => {
-      const c = await post('cases/LEAF-DEC-0001/approve', { approval_status: 'APPROVED_FOR_PILOT', reviewer_name: 'Education Planner', plan_key: chosen });
-      $('#caseBadge').textContent = `${c.case_id} · ${c.approval_status}`;
-      log(`Approved ${c.case_id}`);
-    });
-
-    function log(msg) {
-      // silent log — no visible event panel
-      console.log('[LEAF]', msg);
+    // ------------------------------------------------------------------ optional Nigeria map (loaded only when opened)
+    function loadMapLibrary() {
+      return new Promise((resolve, reject) => {
+        if (window.maplibregl) return resolve();
+        const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css' });
+        const js = Object.assign(document.createElement('script'), { src: 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js', onload: resolve, onerror: reject });
+        document.head.append(css, js);
+      });
     }
-
     async function mountMap() {
       mapMounted = true;
       try {
-        const [context, boundaries] = await Promise.all([api('map/context'), api('map/boundaries')]);
+        const [, context, boundaries] = await Promise.all([loadMapLibrary(), api('map/context'), api('map/boundaries')]);
         if (context.available) {
-          $('#mapNote').textContent = `${context.boundary_features} Nigeria LGAs · ${context.education_anchor_count.toLocaleString()} facility anchors`;
+          $('#mapNote').textContent = `${fmt(context.boundary_features)} local government areas and ${fmt(context.education_anchor_count)} mapped facilities. Click an area to see its facilities. Context only: this map does not drive any allocation.`;
         }
         map = new maplibregl.Map({
-          container: 'map',
-          style: { version: 8, sources: {}, layers: [] },
-          center: [8.68, 9.08],
-          zoom: 5.1
+          container: 'map', style: { version: 8, sources: {}, layers: [] },
+          bounds: [[2.6, 4.2], [14.7, 13.9]], fitBoundsOptions: { padding: 16 },
+          attributionControl: { compact: true, customAttribution: 'geoBoundaries · © OpenStreetMap contributors' },   // all of Nigeria, whatever the panel width
         });
         map.on('load', () => {
-          map.addSource('lga-boundaries', { type: 'geojson', data: boundaries });
-          map.addLayer({ id: 'lga-fills', type: 'fill', source: 'lga-boundaries', paint: { 'fill-color': '#2b6b5d', 'fill-opacity': 0.55 } });
-          map.addLayer({ id: 'lga-lines', type: 'line', source: 'lga-boundaries', paint: { 'line-color': '#a7cbc1', 'line-width': 0.6 } });
-          map.addSource('education-anchors', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-          map.addLayer({ id: 'education-anchors', type: 'circle', source: 'education-anchors', paint: { 'circle-radius': 4, 'circle-color': '#fcd34d', 'circle-stroke-color': '#081c19', 'circle-stroke-width': 1 } });
-          map.on('mouseenter', 'lga-fills', () => map.getCanvas().style.cursor = 'pointer');
-          map.on('mouseleave', 'lga-fills', () => map.getCanvas().style.cursor = '');
+          map.addSource('lga', { type: 'geojson', data: boundaries });
+          map.addLayer({ id: 'lga-fills', type: 'fill', source: 'lga', paint: { 'fill-color': '#CFE6DB', 'fill-opacity': 0.8 } });
+          map.addLayer({ id: 'lga-lines', type: 'line', source: 'lga', paint: { 'line-color': '#1F5F4A', 'line-width': 0.6 } });
+          map.addSource('anchors', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+          map.addLayer({ id: 'anchors', type: 'circle', source: 'anchors', paint: { 'circle-radius': 4, 'circle-color': '#C2571A', 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 1 } });
+          map.on('mouseenter', 'lga-fills', () => { map.getCanvas().style.cursor = 'pointer'; });
+          map.on('mouseleave', 'lga-fills', () => { map.getCanvas().style.cursor = ''; });
           map.on('click', 'lga-fills', async e => {
             const p = e.features[0].properties;
             const anchors = await api(`map/education-anchors?shape_id=${encodeURIComponent(p.shapeID)}&limit=150`);
-            map.getSource('education-anchors').setData({
+            map.getSource('anchors').setData({
               type: 'FeatureCollection',
-              features: anchors.items.map(a => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [a.longitude, a.latitude] }, properties: a }))
+              features: anchors.items.map(a => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [a.longitude, a.latitude] }, properties: {} })),
             });
-            new maplibregl.Popup().setLngLat(e.lngLat).setHTML(`<b>${p.shapeName}</b> (${p.state_name})<br>${anchors.total} facility anchors`).addTo(map);
+            new maplibregl.Popup().setLngLat(e.lngLat)
+              .setHTML(`<strong>${esc(p.shapeName)}</strong> (${esc(p.state_name)})<br>${fmt(anchors.total)} mapped education facilities<br><small>Crowd-sourced; not proof a school is operating.</small>`).addTo(map);
           });
         });
       } catch (e) {
-        $('#map').innerHTML = '<div style="padding:20px;" class="muted">Map unavailable.</div>';
+        $('#map').innerHTML = '<p class="note map-error">The map could not be loaded.</p>';
       }
     }
+    $('#mapDetails').addEventListener('toggle', e => {
+      if (e.target.open && !mapMounted) mountMap();
+      else if (e.target.open && map) map.resize();
+    });
 
+    // ------------------------------------------------------------------ step navigation highlight
+    const stepLinks = $$('.steps a');
+    const stepTargets = stepLinks.map(a => $(a.getAttribute('href')));
+    if ('IntersectionObserver' in window) {
+      const visible = new Set();
+      const stepObserver = new IntersectionObserver(entries => {
+        entries.forEach(en => { if (en.isIntersecting) visible.add(en.target.id); else visible.delete(en.target.id); });
+        const current = stepTargets.find(t => visible.has(t.id));
+        if (!current) return;   // between sections: keep the last step highlighted
+        const nav = $('.steps');
+        stepLinks.forEach(a => {
+          if (a.getAttribute('href') !== '#' + current.id) return a.removeAttribute('aria-current');
+          a.setAttribute('aria-current', 'step');
+          // Keep the current step in view when the step bar itself scrolls (phones).
+          nav.scrollTo({ left: a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2, behavior: reducedMotion ? 'auto' : 'smooth' });
+        });
+      }, { rootMargin: '-20% 0px -65% 0px' });
+      stepTargets.forEach(t => stepObserver.observe(t));
+    }
+
+    // ------------------------------------------------------------------ start
+    async function boot() {
+      loadEvidence();   // the evidence does not depend on the planning engine
+      loadCase();
+      try {
+        clearError();
+        const [cat, cmd] = await Promise.all([api('scenarios/catalog'), api('command')]);
+        catalog = cat;
+        if (cat.nigeria_states?.length) {
+          $('#stateSelect').innerHTML = cat.nigeria_states.map(s =>
+            `<option value="${esc(s)}" ${s === 'Oyo' ? 'selected' : ''}>${esc(s)}</option>`).join('');
+          $('#mapDetails').hidden = false;
+          $('#footerData').textContent += ' Nigeria map: geoBoundaries and OpenStreetMap.';
+        } else {
+          // No Nigeria map data in this deployment: hide what needs it.
+          $('#presetSelect').querySelector('[value="nigeria_state"]')?.remove();
+        }
+        if (cat.countries?.length) {
+          $('#countrySelect').innerHTML = cat.countries.map(c =>
+            `<option value="${esc(c.code)}" ${c.code === 'MOZ' ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+        } else {
+          $('#presetSelect').querySelector('[value="country_profile"]')?.remove();
+        }
+        await applyScenario(cmd);
+      } catch (e) {
+        $('#scenarioPill').textContent = 'Not available';
+        $('#planHeadline').textContent = 'The plan could not be calculated.';
+        $('#planSub').textContent = 'The evidence above is still available. Use “Try again” once the planning engine is back.';
+        showError(e.message, boot);
+      }
+    }
     boot();
   </script>
 </body>
