@@ -3,19 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>LEAF — Education Resource Decision Lab</title>
+  <title>LEAF Decision Lab</title>
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
   <style>
     :root {
-      --bg: #081c19;
-      --panel: #0f2c27;
-      --panel-soft: #13352f;
+      --bg: #071916;
+      --panel: #0e2924;
+      --soft: #13352f;
       --ink: #f0fdf9;
-      --muted: #a7cbc1;
-      --line: #234f46;
+      --muted: #9bc2b7;
+      --line: #214c43;
       --lime: #86efac;
       --gold: #fcd34d;
-      --blue: #7dd3fc;
       --danger: #fca5a5;
     }
     * { box-sizing: border-box; }
@@ -23,40 +22,32 @@
       margin: 0;
       background: var(--bg);
       color: var(--ink);
-      font: 14px/1.5 Inter, system-ui, -apple-system, sans-serif;
+      font: 13.5px/1.45 Inter, system-ui, -apple-system, sans-serif;
     }
     header {
-      padding: 16px 24px;
+      padding: 12px 22px;
       border-bottom: 1px solid var(--line);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
       gap: 12px;
-      background: #0a221e;
+      background: #0a201c;
     }
-    h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
-    h2 { margin: 0 0 6px; font-size: 16px; }
-    h3 { margin: 0 0 8px; font-size: 14px; color: var(--lime); }
-    p { margin: 0; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
     .pill {
       display: inline-block;
       padding: 3px 9px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
-      background: rgba(134, 239, 172, 0.15);
+      background: rgba(134, 239, 172, 0.14);
       color: var(--lime);
-      border: 1px solid rgba(134, 239, 172, 0.35);
+      border: 1px solid rgba(134, 239, 172, 0.3);
     }
-    .pill.warn-pill {
-      background: rgba(252, 211, 77, 0.15);
-      color: var(--gold);
-      border-color: rgba(252, 211, 77, 0.35);
-    }
-    .layout {
+    .shell {
       display: grid;
-      grid-template-columns: 290px minmax(480px, 1fr) 330px;
+      grid-template-columns: 270px 1fr;
       gap: 16px;
       padding: 16px 20px;
       align-items: start;
@@ -65,49 +56,39 @@
       background: var(--panel);
       border: 1px solid var(--line);
       border-radius: 12px;
-      padding: 14px 16px;
+      padding: 14px;
       margin-bottom: 14px;
     }
-    .eyebrow {
+    .label {
       font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: var(--lime);
       font-weight: 700;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
     }
-    .sub { font-size: 12px; color: var(--muted); }
-    .policy-btn {
+    .muted { font-size: 12px; color: var(--muted); }
+    select, input, textarea {
       width: 100%;
-      text-align: left;
-      padding: 10px 12px;
-      margin: 6px 0;
-      border-radius: 9px;
+      padding: 8px 10px;
+      border-radius: 8px;
       border: 1px solid var(--line);
-      background: var(--panel-soft);
+      background: #071815;
       color: var(--ink);
-      cursor: pointer;
       font: inherit;
-    }
-    .policy-btn strong { display: block; font-size: 13px; }
-    .policy-btn span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
-    .policy-btn:hover { border-color: var(--lime); }
-    .policy-btn.active {
-      border-color: var(--lime);
-      background: #18493f;
-      box-shadow: 0 0 0 1px var(--lime);
+      font-size: 12.5px;
     }
     .btn {
       width: 100%;
-      padding: 10px 12px;
+      padding: 9px 11px;
       border-radius: 8px;
       border: 1px solid var(--line);
-      background: #143d35;
+      background: var(--soft);
       color: var(--ink);
       font: inherit;
       font-weight: 600;
       cursor: pointer;
-      margin-top: 8px;
+      margin-top: 7px;
       text-align: center;
     }
     .btn:hover { border-color: var(--lime); }
@@ -117,8 +98,28 @@
       border-color: var(--lime);
       font-weight: 800;
     }
-    .btn.small { width: auto; margin: 0; padding: 6px 10px; font-size: 12px; }
-    .kpi-grid {
+    .btn.sm { width: auto; margin: 0; padding: 7px 12px; font-size: 12px; }
+    .policy-btn {
+      width: 100%;
+      text-align: left;
+      padding: 9px 11px;
+      margin: 5px 0;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--soft);
+      color: var(--ink);
+      cursor: pointer;
+      font: inherit;
+    }
+    .policy-btn strong { display: block; font-size: 13px; }
+    .policy-btn small { display: block; font-size: 11px; color: var(--muted); }
+    .policy-btn:hover { border-color: var(--lime); }
+    .policy-btn.active {
+      border-color: var(--lime);
+      background: #17463c;
+      box-shadow: 0 0 0 1px var(--lime);
+    }
+    .kpis {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 12px;
@@ -130,284 +131,324 @@
       border-radius: 10px;
       padding: 12px 14px;
     }
-    .kpi small { display: block; font-size: 11.5px; color: var(--muted); }
-    .kpi b { display: block; font-size: 22px; margin: 4px 0 2px; color: var(--ink); }
-    .kpi em { font-style: normal; font-size: 11px; color: var(--lime); }
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    .tab-btn {
+    .kpi small { display: block; font-size: 11px; color: var(--muted); }
+    .kpi b { display: block; font-size: 22px; margin: 3px 0 1px; }
+    .kpi span { font-size: 11px; color: var(--lime); }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tab {
       padding: 7px 12px;
       border-radius: 8px;
       border: 1px solid var(--line);
-      background: var(--panel-soft);
+      background: var(--soft);
       color: var(--muted);
       cursor: pointer;
       font: inherit;
       font-size: 12.5px;
       font-weight: 600;
     }
-    .tab-btn.active {
-      background: var(--lime);
-      color: #05221a;
-      border-color: var(--lime);
-    }
+    .tab.active { background: var(--lime); color: #05221a; border-color: var(--lime); }
     .view { display: none; }
     .view.on { display: block; }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12.5px;
-      margin-top: 6px;
+    .bars {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
     }
-    th, td {
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--line);
-      text-align: left;
-    }
-    th { color: var(--muted); font-weight: 600; font-size: 11.5px; }
-    td.num, th.num { text-align: right; }
-    tr.highlight { background: rgba(134, 239, 172, 0.1); }
-    .bar-bg {
-      width: 100%;
-      height: 8px;
-      background: #081a17;
-      border-radius: 99px;
-      overflow: hidden;
-      margin-top: 4px;
-    }
-    .bar-fill { height: 100%; background: var(--lime); border-radius: 99px; }
-    #map { height: 320px; border-radius: 10px; border: 1px solid var(--line); }
-    .callout {
-      background: rgba(252, 211, 77, 0.12);
-      border: 1px solid rgba(252, 211, 77, 0.35);
-      color: #fef3c7;
-      padding: 10px 12px;
-      border-radius: 8px;
-      font-size: 12px;
-    }
-    .answer-box {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: #091f1b;
-      border: 1px solid var(--line);
-      font-size: 12.5px;
-      line-height: 1.5;
-      white-space: pre-wrap;
-    }
-    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-    .chip {
-      font-size: 11px;
-      padding: 4px 8px;
-      border-radius: 999px;
-      border: 1px solid var(--line);
-      background: var(--panel-soft);
-      color: var(--muted);
-      cursor: pointer;
-    }
-    .chip:hover { border-color: var(--lime); color: var(--ink); }
-    .feed-item {
-      border-left: 2px solid var(--lime);
-      padding: 6px 9px;
-      margin: 7px 0;
-      background: #0a221d;
-      font-size: 12px;
-      border-radius: 0 6px 6px 0;
-    }
-    .feed-item small { display: block; color: var(--muted); font-size: 11px; }
-    input.ask {
-      width: 100%;
+    .bar-card {
+      background: var(--soft);
       padding: 9px 10px;
       border-radius: 8px;
       border: 1px solid var(--line);
-      background: #081a17;
-      color: var(--ink);
-      font: inherit;
-      font-size: 12.5px;
     }
-    @media (max-width: 1100px) {
-      .layout { grid-template-columns: 1fr; }
-      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .bar-bg { height: 7px; background: #071815; border-radius: 99px; overflow: hidden; margin-top: 5px; }
+    .bar-fill { height: 100%; background: var(--lime); border-radius: 99px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+    th { color: var(--muted); font-size: 11px; font-weight: 600; }
+    td.num, th.num { text-align: right; }
+    tr.hl { background: rgba(134, 239, 172, 0.1); }
+    #map { height: 340px; border-radius: 10px; border: 1px solid var(--line); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .out-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #081b17;
+      border: 1px solid var(--line);
+      font-size: 12.5px;
+      white-space: pre-wrap;
+    }
+    .chip {
+      display: inline-block;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--soft);
+      color: var(--muted);
+      cursor: pointer;
+      margin: 0 4px 6px 0;
+    }
+    .chip:hover { border-color: var(--lime); color: var(--ink); }
+    footer {
+      padding: 8px 22px 16px;
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    @media (max-width: 960px) {
+      .shell, .grid-2 { grid-template-columns: 1fr; }
+      .kpis { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
 <body>
   <header>
-    <div>
-      <h1>LEAF Decision Lab <span class="pill warn-pill">Illustrative Demo · ₦30M Budget</span></h1>
-      <p class="sub">Suppose you have ₦30,000,000 to equip 3 school clusters (1,400 kits requested) and 560 reusable kits in storage. Pick a priority to see who gets what — and why.</p>
+    <div class="brand">
+      <h1>LEAF</h1>
+      <span class="pill" id="provBadge">Loading…</span>
     </div>
-    <div>
-      <span class="pill" id="caseBadge">Case: LEAF-DEC-0001 · PENDING_REVIEW</span>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span class="pill" id="caseBadge">LEAF-DEC-0001 · PENDING_REVIEW</span>
     </div>
   </header>
 
-  <div class="layout">
-    <!-- LEFT: SIMPLE CHOICES -->
+  <div class="shell">
+    <!-- LEFT CONTROLS -->
     <aside>
       <div class="card">
-        <div class="eyebrow">Step 1 · Pick Your Priority</div>
-        <p class="sub" style="margin-bottom:8px;">Click any option below. The math optimiser recalculates the exact kit plan.</p>
-
-        <button class="policy-btn" data-plan="procurement_baseline">
-          <strong>1. Buy Everything New</strong>
-          <span>Baseline: ignores the 560 reusable kits in storage.</span>
-        </button>
-        <button class="policy-btn" data-plan="coverage_first">
-          <strong>2. Fill the Most Requests</strong>
-          <span>Maximises average fulfilment across all 3 clusters.</span>
-        </button>
-        <button class="policy-btn active" data-plan="equity_first">
-          <strong>3. Protect Underserved First</strong>
-          <span>Raises the lowest cluster score so no cluster is left behind.</span>
-        </button>
-        <button class="policy-btn" data-plan="circularity_first">
-          <strong>4. Reuse Before Buying New</strong>
-          <span>Deploys 100% of reusable stock first to cut waste & cost.</span>
-        </button>
-
-        <button id="stressBtn" class="btn primary">Test What-If Shocks →</button>
-        <button id="approveBtn" class="btn">Approve This Plan</button>
+        <div class="label">1 · Scenario</div>
+        <select id="presetSelect">
+          <option value="global_highest_need">Global Crisis (Top 8 Need)</option>
+          <option value="global_retention_cliff">Global Retention Cliff (Top 8)</option>
+          <option value="nigeria_state">Nigeria State (Real LGAs)</option>
+          <option value="demo_3x3">3-Cluster Benchmark (₦30M)</option>
+        </select>
+        <select id="stateSelect" style="display:none;margin-top:7px;"></select>
+        <div style="display:flex;gap:6px;margin-top:7px;">
+          <button id="loadPresetBtn" class="btn primary sm" style="flex:1;">Load</button>
+          <button id="toggleCsvBtn" class="btn sm">Upload CSV</button>
+        </div>
+        <div id="csvBox" style="display:none;margin-top:10px;">
+          <textarea id="csvInput" rows="4">cluster_id,cluster_name,sku_id,sku_name,demand,new_cost,reuse_cost,reusable_stock,eligible
+D1,North,books,Reading,400,25000,7000,300,true
+D1,North,kits,STEM,100,80000,25000,90,true
+D2,South,books,Reading,350,25000,7000,300,true
+D2,South,kits,STEM,120,80000,25000,90,true</textarea>
+          <div style="display:flex;gap:6px;margin-top:6px;">
+            <input id="csvBudget" type="number" value="25000000" placeholder="Budget">
+            <select id="csvCurrency" style="width:72px;"><option value="₦">₦</option><option value="$">$</option></select>
+          </div>
+          <button id="uploadCsvBtn" class="btn primary">Run Uploaded CSV</button>
+        </div>
       </div>
 
       <div class="card">
-        <div class="eyebrow">What Schools Asked For</div>
-        <p class="sub">Illustrative requests across 3 clusters:</p>
-        <table>
-          <thead><tr><th>Cluster</th><th class="num">Kits Needed</th></tr></thead>
-          <tbody>
-            <tr><td>A · Rural</td><td class="num">600</td></tr>
-            <tr><td>B · Peri-urban</td><td class="num">460</td></tr>
-            <tr><td>C · Urban</td><td class="num">340</td></tr>
-          </tbody>
-        </table>
-        <p class="sub" style="margin-top:8px;">In storage: <b>400 Reading</b>, <b>100 Science</b>, <b>60 Device</b> reusable kits (560 total).</p>
+        <div class="label">2 · Priority</div>
+        <button class="policy-btn" data-plan="procurement_baseline">
+          <strong>Buy New Only</strong>
+          <small>Baseline (ignores reuse stock)</small>
+        </button>
+        <button class="policy-btn" data-plan="coverage_first">
+          <strong>Most Requests</strong>
+          <small>Maximise average fulfilment</small>
+        </button>
+        <button class="policy-btn active" data-plan="equity_first">
+          <strong>Protect Lowest</strong>
+          <small>Raise underserved cluster floor</small>
+        </button>
+        <button class="policy-btn" data-plan="circularity_first">
+          <strong>Reuse First</strong>
+          <small>Deploy reusable stock first</small>
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="label">3 · Stress & Sign-Off</div>
+        <button id="mcBtn" class="btn primary">Run 30 Random Shocks</button>
+        <button id="stressBtn" class="btn">Test 4 Shocks</button>
+        <button id="approveBtn" class="btn">Approve Plan</button>
       </div>
     </aside>
 
-    <!-- CENTER: PLAIN ENGLISH RESULTS -->
+    <!-- MAIN DASHBOARD -->
     <main>
-      <div class="kpi-grid" id="kpis">
-        <div class="kpi"><small>Total Kits Delivered</small><b>—</b><em>Loading…</em></div>
-        <div class="kpi"><small>Avg Request Fulfilment</small><b>—</b><em>Loading…</em></div>
-        <div class="kpi"><small>Reusable Kits Used</small><b>—</b><em>Loading…</em></div>
-        <div class="kpi"><small>Saved by Reusing</small><b>—</b><em>Loading…</em></div>
+      <div class="kpis" id="kpis">
+        <div class="kpi"><small>Delivered</small><b>—</b><span>—</span></div>
+        <div class="kpi"><small>Avg Fulfilment</small><b>—</b><span>—</span></div>
+        <div class="kpi"><small>Reused</small><b>—</b><span>—</span></div>
+        <div class="kpi"><small>Saved by Reuse</small><b>—</b><span>—</span></div>
       </div>
 
       <div class="card">
-        <div class="eyebrow" id="planTitle">Step 2 · What This Choice Does</div>
-        <p id="plainSummary" style="font-size:13.5px; margin-bottom:12px;">Calculating optimal plan…</p>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <b id="scenarioTitle" style="font-size:15px;">Loading…</b>
+          <span class="muted" id="headlineDelta"></span>
+        </div>
 
         <div class="tabs">
-          <button class="tab-btn active" data-view="planView">Who Gets What</button>
-          <button class="tab-btn" data-view="compareView">Compare All 4 Options</button>
-          <button class="tab-btn" data-view="stressView">What-If Stress Tests</button>
-          <button class="tab-btn" data-view="receiptView">Audit Receipt</button>
-          <button class="tab-btn" data-view="mapView">Nigeria Context Map</button>
+          <button class="tab active" data-view="planView">Allocation</button>
+          <button class="tab" data-view="compareView">Compare 4</button>
+          <button class="tab" data-view="stressView">What-If & Recovery</button>
+          <button class="tab" data-view="mcView">Monte Carlo</button>
+          <button class="tab" data-view="mapView">Map</button>
+          <button class="tab" data-view="receiptView">Receipt</button>
         </div>
 
-        <!-- TAB 1: CLUSTER BREAKDOWN -->
         <div id="planView" class="view on">
-          <div id="clusterBars" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px;"></div>
-          <table>
-            <thead>
-              <tr>
-                <th>Cluster</th>
-                <th>Kit Type</th>
-                <th class="num">Needed</th>
-                <th class="num">Reused</th>
-                <th class="num">Bought New</th>
-                <th class="num">Unmet</th>
-                <th class="num">Fulfilled</th>
-              </tr>
-            </thead>
-            <tbody id="allocBody"></tbody>
-          </table>
+          <div id="clusterBars" class="bars"></div>
+          <div style="max-height:330px;overflow:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Cluster</th>
+                  <th>Resource</th>
+                  <th class="num">Need</th>
+                  <th class="num">Reuse</th>
+                  <th class="num">New</th>
+                  <th class="num">Unmet</th>
+                  <th class="num">%</th>
+                </tr>
+              </thead>
+              <tbody id="allocBody"></tbody>
+            </table>
+          </div>
         </div>
 
-        <!-- TAB 2: COMPARE ALL 4 -->
         <div id="compareView" class="view">
-          <p class="sub" style="margin-bottom:8px;">See how changing your priority changes the outcome under the same ₦30M budget:</p>
           <table>
             <thead>
               <tr>
-                <th>Policy Option</th>
-                <th class="num">Kits Delivered</th>
-                <th class="num">Avg Fulfilment</th>
+                <th>Priority</th>
+                <th class="num">Units</th>
+                <th class="num">Avg %</th>
                 <th class="num">Lowest Cluster</th>
-                <th class="num">Reused Kits</th>
-                <th class="num">Saved by Reuse</th>
+                <th class="num">Reused</th>
+                <th class="num">Saved</th>
               </tr>
             </thead>
             <tbody id="compareBody"></tbody>
           </table>
         </div>
 
-        <!-- TAB 3: STRESS TESTS -->
         <div id="stressView" class="view">
-          <p class="sub" style="margin-bottom:8px;">What happens to this plan if real-world conditions worsen?</p>
-          <div id="stressBody"><p class="sub">Click <b>Test What-If Shocks →</b> on the left to run all 4 shocks.</p></div>
+          <div id="stressBody" class="muted">Click <b>Test 4 Shocks</b> to evaluate standard disruptions.</div>
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);">
+            <div class="label">Mid-Crisis Recovery</div>
+            <div class="grid-2">
+              <div><span class="muted">Budget ×</span><input id="cBudget" type="number" step="0.05" value="0.80"></div>
+              <div><span class="muted">Stock ×</span><input id="cStock" type="number" step="0.05" value="0.60"></div>
+              <div><span class="muted">Locked Dispatched (0–1)</span><input id="cLocked" type="number" step="0.1" min="0" max="1" value="0.30"></div>
+              <div><span class="muted">Cut-Off Cluster</span><select id="cDisable"><option value="">None</option></select></div>
+            </div>
+            <button id="runCustomBtn" class="btn primary sm" style="margin-top:10px;">Recalculate Recovery</button>
+            <div id="customStressOut" style="margin-top:8px;"></div>
+          </div>
         </div>
 
-        <!-- TAB 4: HUMAN-READABLE RECEIPT -->
-        <div id="receiptView" class="view">
-          <div id="receiptReadable" class="sub">Loading audit receipt…</div>
+        <div id="mcView" class="view">
+          <div id="mcBody" class="muted">Click <b>Run 30 Random Shocks</b> to compare policy survival rates.</div>
         </div>
 
-        <!-- TAB 5: MAP -->
         <div id="mapView" class="view">
           <div id="map"></div>
-          <p class="sub" id="mapNote" style="margin-top:8px;">Sourced Nigeria LGA boundaries for geographic context only. No school is scored without real local data.</p>
+          <div class="muted" id="mapNote" style="margin-top:6px;">Click any LGA to inspect mapped education anchors.</div>
+        </div>
+
+        <div id="receiptView" class="view">
+          <div id="receiptReadable" class="muted">Loading…</div>
         </div>
       </div>
 
-      <div class="callout">
-        <b>Honesty Guardrail:</b> All cluster requests and costs are <b>illustrative</b>. Units supplied are not counted as "unique learners" because one student may receive both a reading kit and a science kit.
+      <!-- COMPACT COPILOT & FIELD TOOLS -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="label">Ask Copilot</div>
+          <div>
+            <span class="chip" data-q="Why this allocation?">Why this plan?</span>
+            <span class="chip" data-q="How much did reusing save?">Reuse savings?</span>
+            <span class="chip" data-q="Who has unmet demand?">Unmet demand?</span>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <input id="askInput" placeholder="Ask about this plan…">
+            <button id="askBtn" class="btn primary sm">Ask</button>
+          </div>
+          <div id="askOutput" class="out-box" style="display:none;"></div>
+        </div>
+
+        <div class="card">
+          <div class="label">Field Handover</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="whatsappBtn" class="btn sm">WhatsApp Brief</button>
+            <button id="scanBtn" class="btn sm">Simulate QR Scan</button>
+          </div>
+          <div id="waOutput" class="out-box" style="display:none;"></div>
+          <div id="events" class="muted" style="margin-top:8px;max-height:110px;overflow:auto;">Ready.</div>
+        </div>
       </div>
     </main>
-
-    <!-- RIGHT: COPILOT + FIELD CHECK -->
-    <aside>
-      <div class="card">
-        <div class="eyebrow">Ask About This Plan</div>
-        <p class="sub" style="margin-bottom:8px;">Plain-English Q&A strictly grounded in the math receipt (cannot alter numbers).</p>
-        <div class="chip-row">
-          <span class="chip" data-q="Why did this plan allocate kits this way?">Why this allocation?</span>
-          <span class="chip" data-q="How much money did reusing kits save?">How much did reuse save?</span>
-          <span class="chip" data-q="Which cluster has the most unmet requests?">Who still has unmet need?</span>
-        </div>
-        <div style="display:flex;gap:6px;">
-          <input id="askInput" class="ask" placeholder="Ask a question…">
-          <button id="askBtn" class="btn small primary">Ask</button>
-        </div>
-        <div id="askOutput" class="answer-box" style="display:none;"></div>
-      </div>
-
-      <div class="card">
-        <div class="eyebrow">Field Delivery & Handover</div>
-        <p class="sub">Preview how a coordinator brief and QR/NFC delivery check-in attach to this case.</p>
-        <button id="whatsappBtn" class="btn">Preview WhatsApp Coordinator Brief</button>
-        <button id="scanBtn" class="btn">Simulate Delivery QR Scan</button>
-        <div id="waOutput" class="answer-box" style="display:none;"></div>
-      </div>
-
-      <div class="card">
-        <div class="eyebrow">Case Activity Log</div>
-        <div id="events"><div class="feed-item">Ready. Calculating initial plan…</div></div>
-      </div>
-    </aside>
   </div>
+
+  <footer>
+    <span>Global data: UNESCO/World Bank · Nigeria map: 774 LGAs & 6,329 OSM anchors · Costs: parameterized</span>
+    <span>Units supplied ≠ unique learners</span>
+  </footer>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script>
-    let chosen = 'equity_first';
-    let commandData = null;
-    let lastRun = null;
-    let mapMounted = false;
-    let map = null;
+    let chosen = 'equity_first', commandData = null, mapMounted = false, map = null;
     const $ = s => document.querySelector(s);
-    const api = (path, opts = {}) => fetch('/api/' + path, opts).then(r => r.json());
+    const api = (path, opts = {}) => fetch('/api/' + path, opts).then(async r => {
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.detail || 'Request failed');
+      return data;
+    });
 
-    // Policy selector — auto-runs immediately on click!
+    $('#presetSelect').onchange = () => {
+      $('#stateSelect').style.display = $('#presetSelect').value === 'nigeria_state' ? 'block' : 'none';
+    };
+    $('#toggleCsvBtn').onclick = () => {
+      const b = $('#csvBox');
+      b.style.display = b.style.display === 'none' ? 'block' : 'none';
+    };
+
+    $('#loadPresetBtn').onclick = async () => {
+      commandData = await api('scenarios/select', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          preset_id: $('#presetSelect').value,
+          state_name: $('#stateSelect').value || 'Oyo'
+        })
+      });
+      syncHeader();
+      await runPlan();
+    };
+
+    $('#uploadCsvBtn').onclick = async () => {
+      try {
+        commandData = await api('scenarios/upload-csv', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            csv_text: $('#csvInput').value,
+            budget: Number($('#csvBudget').value || 25000000),
+            currency_symbol: $('#csvCurrency').value,
+            title: 'Custom Uploaded Scenario'
+          })
+        });
+        $('#csvBox').style.display = 'none';
+        syncHeader();
+        await runPlan();
+      } catch (e) {
+        alert(e.message);
+      }
+    };
+
     document.querySelectorAll('[data-plan]').forEach(btn => {
       btn.onclick = () => {
         chosen = btn.dataset.plan;
@@ -417,7 +458,6 @@
       };
     });
 
-    // Tabs
     document.querySelectorAll('[data-view]').forEach(btn => {
       btn.onclick = () => {
         document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('active'));
@@ -430,16 +470,33 @@
     });
 
     async function boot() {
-      commandData = await api('command');
-      renderComparisonTable();
+      const [cat, cmd] = await Promise.all([api('scenarios/catalog'), api('command')]);
+      commandData = cmd;
+      if (cat.nigeria_states?.length) {
+        $('#stateSelect').innerHTML = cat.nigeria_states.map(s =>
+          `<option value="${s}" ${s === 'Oyo' ? 'selected' : ''}>${s} State</option>`
+        ).join('');
+      }
+      syncHeader();
       await loadCase();
       await runPlan();
+    }
+
+    function syncHeader() {
+      const sc = commandData.scenario;
+      const cur = sc.currency_symbol || '₦';
+      $('#provBadge').textContent = `${sc.classification} · ${cur}${(sc.budget / 1e6).toFixed(1)}M`;
+      $('#scenarioTitle').textContent = sc.title;
+      const entries = Object.entries(sc.clusters);
+      $('#cDisable').innerHTML = `<option value="">None</option>` +
+        entries.map(([cid, c]) => `<option value="${cid}">${c.short_name}</option>`).join('');
+      renderCompare();
     }
 
     async function loadCase() {
       try {
         const c = await api('cases/LEAF-DEC-0001');
-        $('#caseBadge').textContent = `Case: ${c.case_id} · ${c.approval_status}`;
+        $('#caseBadge').textContent = `${c.case_id} · ${c.approval_status}`;
       } catch (e) {}
     }
 
@@ -449,38 +506,27 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ plan_key: chosen })
       });
-      lastRun = r;
-      const s = r.summary;
+      const s = r.summary, sc = commandData.scenario, cur = sc.currency_symbol || '₦';
 
-      // 1. KPIs
       $('#kpis').innerHTML = `
-        <div class="kpi"><small>Total Kits Delivered</small><b>${s.resource_units_supplied}</b><em>of ${s.total_demand_units} requested</em></div>
-        <div class="kpi"><small>Avg Request Fulfilment</small><b>${s.avg_cell_fulfilment_pct}%</b><em>Lowest cluster: ${s.min_cluster_fulfilment_pct}%</em></div>
-        <div class="kpi"><small>Reusable Kits Used</small><b>${s.reusable_units_deployed} / ${s.total_reusable_stock}</b><em>${s.reuse_stock_utilization_pct}% of storage used</em></div>
-        <div class="kpi"><small>Saved by Reusing</small><b>₦${(s.avoided_procurement_cost / 1e6).toFixed(1)}M</b><em>Total spent: ₦${(s.total_spend / 1e6).toFixed(2)}M</em></div>
+        <div class="kpi"><small>Delivered</small><b>${s.resource_units_supplied}</b><span>of ${s.total_demand_units} needed</span></div>
+        <div class="kpi"><small>Avg Fulfilment</small><b>${s.avg_cell_fulfilment_pct}%</b><span>Min cluster: ${s.min_cluster_fulfilment_pct}%</span></div>
+        <div class="kpi"><small>Reused</small><b>${s.reusable_units_deployed}/${s.total_reusable_stock}</b><span>${s.reuse_stock_utilization_pct}% stock used</span></div>
+        <div class="kpi"><small>Saved by Reuse</small><b>${cur}${(s.avoided_procurement_cost / 1e6).toFixed(2)}M</b><span>Spent: ${cur}${(s.total_spend / 1e6).toFixed(2)}M</span></div>
       `;
 
-      // 2. Plain-English Explanation
-      $('#planTitle').textContent = `Step 2 · ${r.plan_name}`;
       const base = commandData.plans.procurement_baseline;
-      const extraUnits = s.resource_units_supplied - base.resource_units_supplied;
-      $('#plainSummary').innerHTML =
-        `<b>Goal:</b> ${r.receipt.selected_policy.primary_objective}.<br>` +
-        `Compared to buying everything new (${base.resource_units_supplied} kits), this plan delivers ` +
-        `<b>${extraUnits >= 0 ? '+' + extraUnits : extraUnits} kits</b> (${s.resource_units_supplied} total) ` +
-        `within the same ₦30M budget and avoids <b>₦${s.avoided_procurement_cost.toLocaleString()}</b> in new purchases.`;
+      const diff = s.resource_units_supplied - base.resource_units_supplied;
+      $('#headlineDelta').textContent = `${r.plan_name} (${diff >= 0 ? '+' + diff : diff} units vs Buy New)`;
 
-      // 3. Cluster Progress Cards
-      const clusterLabels = { A: 'Cluster A · Rural', B: 'Cluster B · Peri-urban', C: 'Cluster C · Urban' };
-      $('#clusterBars').innerHTML = ['A', 'B', 'C'].map(cid => {
-        const pct = s.cluster_fulfilment_pct[cid];
-        return `<div style="background:var(--panel-soft);padding:10px;border-radius:8px;border:1px solid var(--line);">
-          <div style="display:flex;justify-content:space-between;font-size:12px;"><b>${clusterLabels[cid]}</b><b>${pct}%</b></div>
+      $('#clusterBars').innerHTML = Object.entries(sc.clusters).map(([cid, c]) => {
+        const pct = s.cluster_fulfilment_pct[cid] ?? 0;
+        return `<div class="bar-card">
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;"><b>${c.short_name}</b><b>${pct}%</b></div>
           <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
         </div>`;
       }).join('');
 
-      // 4. Allocation Table
       $('#allocBody').innerHTML = r.allocation.map(row => `
         <tr>
           <td>${row.cluster_name}</td>
@@ -488,71 +534,105 @@
           <td class="num">${row.demand}</td>
           <td class="num" style="color:var(--lime)">${row.reuse_units}</td>
           <td class="num">${row.new_units}</td>
-          <td class="num" style="color:${row.unmet_units > 0 ? 'var(--gold)' : 'var(--muted)'}">${row.unmet_units}</td>
+          <td class="num" style="color:${row.unmet_units ? 'var(--gold)' : 'var(--muted)'}">${row.unmet_units}</td>
           <td class="num"><b>${row.fulfilment_pct}%</b></td>
         </tr>
       `).join('');
 
-      // 5. Highlight active row in Comparison Table
-      renderComparisonTable();
+      renderCompare();
 
-      // 6. Human-readable Audit Receipt
       const checks = Object.entries(r.receipt.constraint_checks)
         .filter(([k]) => k !== 'all_passed')
-        .map(([k, v]) => `<li>${v ? '✅' : '❌'} ${k.replace(/_/g, ' ')}</li>`)
-        .join('');
+        .map(([k, v]) => `<li>${v ? '✅' : '❌'} ${k.replace(/_/g, ' ')}</li>`).join('');
       const lims = r.receipt.known_limitations.map(l => `<li>${l}</li>`).join('');
       $('#receiptReadable').innerHTML = `
-        <p style="color:var(--ink);margin-bottom:8px;"><b>Scenario:</b> ${r.receipt.scenario_id} · <b>Status:</b> ${r.receipt.selected_policy.solver_status}</p>
-        <h3>Hard Rule Checks (All Must Pass)</h3>
+        <div style="color:var(--ink);margin-bottom:6px;"><b>${sc.scenario_id}</b> · ${r.plan_name} · ${r.receipt.selected_policy.solver_status}</div>
         <ul style="margin:4px 0 10px 18px;padding:0;color:var(--ink);">${checks}</ul>
-        <h3>Limitations & Governance</h3>
-        <ul style="margin:4px 0 10px 18px;padding:0;">${lims}</ul>
+        <ul style="margin:4px 0 0 18px;padding:0;">${lims}</ul>
       `;
 
-      logEvent(`Ran <b>${r.plan_name}</b>`, `${s.resource_units_supplied} kits · ${s.avg_cell_fulfilment_pct}% avg fulfilment`);
+      log(`Ran ${r.plan_name}: ${s.resource_units_supplied} units (${s.avg_cell_fulfilment_pct}%)`);
     }
 
-    function renderComparisonTable() {
+    function renderCompare() {
       if (!commandData) return;
-      const names = {
-        procurement_baseline: '1. Buy Everything New (Baseline)',
-        coverage_first: '2. Fill the Most Requests',
-        equity_first: '3. Protect Underserved First',
-        circularity_first: '4. Reuse Before Buying New',
+      const cur = commandData.scenario.currency_symbol || '₦';
+      const labels = {
+        procurement_baseline: 'Buy New Only',
+        coverage_first: 'Most Requests',
+        equity_first: 'Protect Lowest',
+        circularity_first: 'Reuse First',
       };
       $('#compareBody').innerHTML = Object.entries(commandData.plans).map(([k, p]) => `
-        <tr class="${k === chosen ? 'highlight' : ''}">
-          <td><b>${names[k] || k}</b></td>
+        <tr class="${k === chosen ? 'hl' : ''}">
+          <td><b>${labels[k] || k}</b></td>
           <td class="num">${p.resource_units_supplied}</td>
           <td class="num">${p.avg_cell_fulfilment_pct}%</td>
           <td class="num">${p.min_cluster_fulfilment_pct}%</td>
           <td class="num">${p.reusable_units_deployed}</td>
-          <td class="num">₦${(p.avoided_procurement_cost / 1e6).toFixed(1)}M</td>
+          <td class="num">${cur}${(p.avoided_procurement_cost / 1e6).toFixed(2)}M</td>
         </tr>
       `).join('');
     }
 
     $('#stressBtn').onclick = async () => {
       document.querySelector('[data-view="stressView"]').click();
-      $('#stressBody').innerHTML = '<p class="sub">Running 4 real-world shocks through the optimiser…</p>';
+      $('#stressBody').textContent = 'Running 4 shocks…';
       const res = await api('stress-test', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ plan_key: chosen })
       });
       $('#stressBody').innerHTML = `<table>
-        <thead><tr><th>What-If Shock</th><th class="num">Kits</th><th class="num">Change</th><th class="num">Avg Fulfilment</th><th class="num">Lowest Cluster</th></tr></thead>
-        <tbody>${res.results.map(x => `
+        <thead><tr><th>Shock</th><th class="num">Units</th><th class="num">Delta</th><th class="num">Avg %</th><th class="num">Lowest</th></tr></thead>
+        <tbody>${res.results.map(x => x.is_optimal ? `
           <tr>
-            <td><b>${x.label}</b><br><span class="sub">${x.description}</span></td>
+            <td><b>${x.label}</b></td>
             <td class="num">${x.summary.resource_units_supplied}</td>
             <td class="num" style="color:${x.deltas.units_supplied < 0 ? 'var(--danger)' : 'var(--lime)'}">${x.deltas.units_supplied >= 0 ? '+' : ''}${x.deltas.units_supplied}</td>
-            <td class="num">${x.summary.avg_cell_fulfilment_pct}% (${x.deltas.avg_cell_fulfilment_pp >= 0 ? '+' : ''}${x.deltas.avg_cell_fulfilment_pp} pp)</td>
+            <td class="num">${x.summary.avg_cell_fulfilment_pct}%</td>
             <td class="num">${x.summary.min_cluster_fulfilment_pct}%</td>
+          </tr>` : `<tr><td><b>${x.label}</b></td><td colspan="4">${x.error || x.status}</td></tr>`).join('')}
+        </tbody></table>`;
+      log(`Stress-tested ${res.plan_name}`);
+    };
+
+    $('#runCustomBtn').onclick = async () => {
+      const dis = $('#cDisable').value ? [$('#cDisable').value] : [];
+      $('#customStressOut').textContent = 'Solving…';
+      const res = await api('stress-test/custom', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          plan_key: chosen,
+          budget_multiplier: Number($('#cBudget').value),
+          stock_multiplier: Number($('#cStock').value),
+          locked_fraction: Number($('#cLocked').value),
+          disabled_clusters: dis
+        })
+      });
+      $('#customStressOut').innerHTML = res.is_optimal
+        ? `<div class="out-box"><b>Recovery Feasible:</b> ${res.summary.resource_units_supplied} units (${res.deltas.units_supplied >= 0 ? '+' : ''}${res.deltas.units_supplied}) · ${res.summary.avg_cell_fulfilment_pct}% avg</div>`
+        : `<div class="out-box" style="border-color:var(--danger);color:#fee2e2;"><b>Infeasible:</b> ${res.error}</div>`;
+    };
+
+    $('#mcBtn').onclick = async () => {
+      document.querySelector('[data-view="mcView"]').click();
+      $('#mcBody').textContent = 'Running 30 random shocks…';
+      const res = await api('stress-test/monte-carlo', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ n_runs: 30 })
+      });
+      $('#mcBody').innerHTML = `<table>
+        <thead><tr><th>Policy</th><th class="num">Survival (≥40%)</th><th class="num">Mean %</th><th class="num">Worst 10%</th><th class="num">Mean Reused</th></tr></thead>
+        <tbody>${Object.entries(res.policies).map(([k, p]) => `
+          <tr class="${k === chosen ? 'hl' : ''}">
+            <td><b>${p.plan_name}</b></td>
+            <td class="num" style="color:var(--lime)"><b>${p.survival_rate_pct}%</b></td>
+            <td class="num">${p.mean_fulfilment_pct}%</td>
+            <td class="num">${p.p10_fulfilment_pct}%</td>
+            <td class="num">${p.mean_reuse_units}</td>
           </tr>`).join('')}
         </tbody></table>`;
-      logEvent(`Stress-tested <b>${res.plan_name}</b>`, '4 shocks evaluated');
+      log('Monte Carlo: 30 shocks × 4 policies');
     };
 
     document.querySelectorAll('.chip').forEach(c => {
@@ -563,46 +643,45 @@
       const q = $('#askInput').value.trim();
       if (q.length < 3) return;
       $('#askOutput').style.display = 'block';
-      $('#askOutput').textContent = 'Thinking from the Decision Receipt…';
+      $('#askOutput').textContent = 'Thinking…';
       const res = await api(`runs/${chosen}/ask`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question: q })
       });
-      $('#askOutput').textContent = `${res.answer}\n\n(${res.model_status})`;
+      $('#askOutput').textContent = res.answer;
     }
 
     $('#whatsappBtn').onclick = async () => {
       const res = await api('whatsapp/preview', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ plan_key: chosen, recipient_role: 'field coordinator' })
       });
       $('#waOutput').style.display = 'block';
-      $('#waOutput').textContent = `${res.message}\n\n[Preview only — no message sent]`;
+      $('#waOutput').textContent = res.message;
     };
 
     $('#scanBtn').onclick = async () => {
+      const cid = Object.keys(commandData.scenario.clusters)[0];
       const ev = await api('field-node/scan', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ asset_id: 'LEAF-READ-0041', event_type: 'receipt', operator: 'School Custodian', location: 'Cluster A Hub' })
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ asset_id: 'LEAF-KIT-0041', event_type: 'receipt', operator: 'Field Custodian', location: cid })
       });
-      logEvent(`Delivery QR Scan · ${ev.asset_id}`, `${ev.location} · Hash ${ev.integrity_hash.slice(0, 10)}…`);
+      log(`QR Scan ${ev.asset_id} @ ${ev.location} (${ev.integrity_hash.slice(0, 8)}…)`);
     };
 
     $('#approveBtn').onclick = async () => {
       const c = await api('cases/LEAF-DEC-0001/approve', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ approval_status: 'APPROVED_FOR_PILOT', reviewer_name: 'Education Planner', plan_key: chosen })
       });
-      $('#caseBadge').textContent = `Case: ${c.case_id} · ${c.approval_status}`;
-      logEvent(`Case ${c.case_id} Approved`, `Reviewer: ${c.reviewer_name}`);
+      $('#caseBadge').textContent = `${c.case_id} · ${c.approval_status}`;
+      log(`Approved ${c.case_id}`);
     };
 
-    function logEvent(title, detail) {
-      $('#events').insertAdjacentHTML('afterbegin', `<div class="feed-item">${title}<small>${detail}</small></div>`);
+    function log(msg) {
+      const box = $('#events');
+      if (box.textContent === 'Ready.') box.innerHTML = '';
+      box.insertAdjacentHTML('afterbegin', `<div>• ${msg}</div>`);
     }
 
     async function mountMap() {
@@ -610,7 +689,7 @@
       try {
         const [context, boundaries] = await Promise.all([api('map/context'), api('map/boundaries')]);
         if (context.available) {
-          $('#mapNote').textContent = `${context.boundary_features} Nigeria LGA boundaries + ${context.education_anchor_count.toLocaleString()} sourced education facility anchors (context only).`;
+          $('#mapNote').textContent = `${context.boundary_features} Nigeria LGAs · ${context.education_anchor_count.toLocaleString()} facility anchors`;
         }
         map = new maplibregl.Map({
           container: 'map',
@@ -633,11 +712,11 @@
               type: 'FeatureCollection',
               features: anchors.items.map(a => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [a.longitude, a.latitude] }, properties: a }))
             });
-            new maplibregl.Popup().setLngLat(e.lngLat).setHTML(`<b>${p.shapeName}</b> (${p.state_name})<br>${anchors.total} sourced education facility anchors.`).addTo(map);
+            new maplibregl.Popup().setLngLat(e.lngLat).setHTML(`<b>${p.shapeName}</b> (${p.state_name})<br>${anchors.total} facility anchors`).addTo(map);
           });
         });
       } catch (e) {
-        $('#map').innerHTML = '<div style="padding:20px;" class="sub">Map boundaries unavailable.</div>';
+        $('#map').innerHTML = '<div style="padding:20px;" class="muted">Map unavailable.</div>';
       }
     }
 

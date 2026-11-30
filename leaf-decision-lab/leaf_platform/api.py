@@ -43,6 +43,37 @@ class ScanRequest(BaseModel):
     case_id: str = Field(default="LEAF-DEC-0001", max_length=60)
 
 
+class ScenarioSelectRequest(BaseModel):
+    preset_id: str = Field(pattern="^(global_highest_need|global_retention_cliff|nigeria_state|demo_3x3)$")
+    state_name: str = Field(default="Oyo", max_length=80)
+    budget: int | None = Field(default=None, ge=0)
+    case_id: str = Field(default="LEAF-DEC-0001", max_length=60)
+
+
+class ScenarioCsvUploadRequest(BaseModel):
+    csv_text: str = Field(min_length=10, max_length=200000)
+    budget: int = Field(ge=0)
+    currency_symbol: str = Field(default="₦", max_length=8)
+    title: str = Field(default="Custom Uploaded Scenario", max_length=120)
+    case_id: str = Field(default="LEAF-DEC-0001", max_length=60)
+
+
+class CustomContingencyRequest(BaseModel):
+    plan_key: str = Field(pattern="^(procurement_baseline|coverage_first|equity_first|circularity_first)$")
+    budget_multiplier: float = Field(default=1.0, ge=0.0, le=5.0)
+    stock_multiplier: float = Field(default=1.0, ge=0.0, le=5.0)
+    reuse_cost_multiplier: float = Field(default=1.0, ge=0.0, le=5.0)
+    demand_multiplier: float = Field(default=1.0, ge=0.1, le=5.0)
+    disabled_clusters: list[str] = Field(default_factory=list)
+    locked_fraction: float = Field(default=0.0, ge=0.0, le=1.0)
+    case_id: str = Field(default="LEAF-DEC-0001", max_length=60)
+
+
+class MonteCarloRequest(BaseModel):
+    n_runs: int = Field(default=30, ge=5, le=100)
+    case_id: str = Field(default="LEAF-DEC-0001", max_length=60)
+
+
 class WhatsAppPreviewRequest(BaseModel):
     plan_key: str = Field(pattern="^(procurement_baseline|coverage_first|equity_first|circularity_first)$")
     recipient_role: str = Field(default="field coordinator", max_length=80)
@@ -73,6 +104,47 @@ def create_app() -> FastAPI:
     @router.get("/command")
     def command_summary():
         return command.summary()
+
+    @router.get("/scenarios/catalog")
+    def scenario_catalog():
+        return command.catalog()
+
+    @router.post("/scenarios/select")
+    async def select_scenario(request: ScenarioSelectRequest):
+        try:
+            summary = command.select_scenario(
+                preset_id=request.preset_id,
+                state_name=request.state_name,
+                budget=request.budget,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        event = runtime.append(
+            "scenario_selected",
+            {"scenario_id": summary["scenario"]["scenario_id"], "title": summary["scenario"]["title"]},
+            case_id=request.case_id,
+        )
+        await event_hub.broadcast("scenario_selected", event)
+        return {**summary, "ledger_event": event}
+
+    @router.post("/scenarios/upload-csv")
+    async def upload_csv_scenario(request: ScenarioCsvUploadRequest):
+        try:
+            summary = command.upload_csv_scenario(
+                csv_text=request.csv_text,
+                budget=request.budget,
+                currency_symbol=request.currency_symbol,
+                title=request.title,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        event = runtime.append(
+            "scenario_uploaded",
+            {"scenario_id": summary["scenario"]["scenario_id"], "clusters": len(summary["scenario"]["clusters"])},
+            case_id=request.case_id,
+        )
+        await event_hub.broadcast("scenario_uploaded", event)
+        return {**summary, "ledger_event": event}
 
     @router.get("/workflow")
     def workflow():
@@ -135,6 +207,39 @@ def create_app() -> FastAPI:
         )
         await event_hub.broadcast("stress_test", event)
         return {**stress, "case_id": request.case_id, "ledger_event": event}
+
+    @router.post("/stress-test/custom")
+    async def run_custom_stress(request: CustomContingencyRequest):
+        try:
+            res = command.custom_contingency(
+                plan_key=request.plan_key,
+                budget_multiplier=request.budget_multiplier,
+                stock_multiplier=request.stock_multiplier,
+                reuse_cost_multiplier=request.reuse_cost_multiplier,
+                demand_multiplier=request.demand_multiplier,
+                disabled_clusters=request.disabled_clusters,
+                locked_fraction=request.locked_fraction,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        event = runtime.append(
+            "contingency_recovery",
+            {"plan_key": request.plan_key, "is_optimal": res.get("is_optimal", False)},
+            case_id=request.case_id,
+        )
+        await event_hub.broadcast("contingency_recovery", event)
+        return {**res, "case_id": request.case_id, "ledger_event": event}
+
+    @router.post("/stress-test/monte-carlo")
+    async def run_monte_carlo(request: MonteCarloRequest):
+        res = command.monte_carlo(n_runs=request.n_runs)
+        event = runtime.append(
+            "monte_carlo_robustness",
+            {"n_runs": request.n_runs},
+            case_id=request.case_id,
+        )
+        await event_hub.broadcast("monte_carlo_robustness", event)
+        return {**res, "case_id": request.case_id, "ledger_event": event}
 
     @router.post("/runs/{plan_key}/explain")
     def explain_run(plan_key: str):

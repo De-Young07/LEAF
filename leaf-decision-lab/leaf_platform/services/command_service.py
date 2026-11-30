@@ -6,7 +6,17 @@ from typing import Any
 
 from leaf.optimizer import load_scenario, solve_all_plans
 from leaf.receipt import build_decision_receipt
-from leaf.stress_test import run_stress_tests
+from leaf.scenarios import (
+    build_global_crisis_scenario,
+    build_nigeria_state_scenario,
+    list_scenario_catalog,
+    parse_csv_scenario,
+)
+from leaf.stress_test import (
+    run_custom_contingency,
+    run_monte_carlo_robustness,
+    run_stress_tests,
+)
 
 
 class CommandService:
@@ -23,11 +33,63 @@ class CommandService:
     def __init__(self, scenario_path: Path, evidence_path: Path):
         self.scenario_path = scenario_path
         self.evidence_path = evidence_path
-        self.scenario = load_scenario(scenario_path)
+        self.data_dir = scenario_path.parent
+        self.geospatial_dir = self.data_dir / "geospatial"
         self.evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
+        # Default to real Global Highest-Need Crisis data; falls back to demo_scenario.json if base CSVs missing
+        try:
+            self.scenario = build_global_crisis_scenario(self.data_dir, focus="highest_need", top_n=8)
+        except FileNotFoundError:
+            self.scenario = load_scenario(scenario_path)
         self._results = None
         self._stress_cache: dict[str, dict[str, Any]] = {}
-        self.geospatial_dir = scenario_path.parent / "geospatial"
+        self._mc_cache: dict[str, Any] | None = None
+
+    def catalog(self) -> dict[str, Any]:
+        return list_scenario_catalog(self.data_dir)
+
+    def _set_scenario(self, new_scenario: dict[str, Any]) -> dict[str, Any]:
+        self.scenario = new_scenario
+        self._results = None
+        self._stress_cache = {}
+        self._mc_cache = None
+        return self.summary()
+
+    def select_scenario(
+        self,
+        preset_id: str,
+        state_name: str = "Oyo",
+        budget: int | None = None,
+    ) -> dict[str, Any]:
+        if preset_id == "global_highest_need":
+            sc = build_global_crisis_scenario(
+                self.data_dir, focus="highest_need", top_n=8, budget_usd=budget or 50_000_000
+            )
+        elif preset_id == "global_retention_cliff":
+            sc = build_global_crisis_scenario(
+                self.data_dir, focus="retention_cliff", top_n=8, budget_usd=budget or 50_000_000
+            )
+        elif preset_id == "nigeria_state":
+            sc = build_nigeria_state_scenario(
+                self.data_dir, state_name=state_name, max_lgas=10, budget_ngn=budget or 120_000_000
+            )
+        elif preset_id == "demo_3x3":
+            sc = load_scenario(self.scenario_path)
+            if budget is not None:
+                sc["budget"] = int(budget)
+        else:
+            raise ValueError(f"Unknown scenario preset: {preset_id}")
+        return self._set_scenario(sc)
+
+    def upload_csv_scenario(
+        self,
+        csv_text: str,
+        budget: int,
+        currency_symbol: str = "₦",
+        title: str = "Custom Uploaded Scenario",
+    ) -> dict[str, Any]:
+        sc = parse_csv_scenario(csv_text, budget=budget, currency_symbol=currency_symbol, title=title)
+        return self._set_scenario(sc)
 
     def all_plans(self):
         if self._results is None:
@@ -37,8 +99,8 @@ class CommandService:
     def summary(self) -> dict[str, Any]:
         return {
             "scenario": self.scenario,
-            "provenance": "Illustrative",
-            "warning": "Coordinates, school clusters, assets, costs, and routes are fictional demonstration inputs.",
+            "provenance": self.scenario.get("classification", "Sourced + Parameterized"),
+            "warning": self.scenario.get("description", ""),
             "plans": {
                 key: result.summary if result.is_optimal else {"status": result.status, "error": result.error_message}
                 for key, result in self.all_plans().items()
@@ -72,8 +134,8 @@ class CommandService:
 
     def map_layers(self) -> dict[str, Any]:
         features = []
-        for cluster_id, cluster in self.scenario["clusters"].items():
-            lon, lat = self.DEMO_COORDINATES[cluster_id]
+        for idx, (cluster_id, cluster) in enumerate(self.scenario["clusters"].items()):
+            lon, lat = self.DEMO_COORDINATES.get(cluster_id, [3.4 + idx * 0.15, 7.6 + (idx % 3) * 0.1])
             features.append({
                 "type": "Feature",
                 "geometry": {"type": "Point", "coordinates": [lon, lat]},
@@ -156,3 +218,31 @@ class CommandService:
         if plan_key not in self._stress_cache:
             self._stress_cache[plan_key] = run_stress_tests(self.scenario, plan_key)
         return self._stress_cache[plan_key]
+
+    def custom_contingency(
+        self,
+        plan_key: str,
+        budget_multiplier: float = 1.0,
+        stock_multiplier: float = 1.0,
+        reuse_cost_multiplier: float = 1.0,
+        demand_multiplier: float = 1.0,
+        disabled_clusters: list[str] | None = None,
+        locked_fraction: float = 0.0,
+    ) -> dict[str, Any]:
+        if plan_key not in self.all_plans():
+            raise KeyError(f"Unknown plan: {plan_key}")
+        return run_custom_contingency(
+            self.scenario,
+            plan_key=plan_key,
+            budget_multiplier=budget_multiplier,
+            stock_multiplier=stock_multiplier,
+            reuse_cost_multiplier=reuse_cost_multiplier,
+            demand_multiplier=demand_multiplier,
+            disabled_clusters=disabled_clusters,
+            locked_fraction=locked_fraction,
+        )
+
+    def monte_carlo(self, n_runs: int = 30) -> dict[str, Any]:
+        if self._mc_cache is None or self._mc_cache.get("n_runs") != n_runs:
+            self._mc_cache = run_monte_carlo_robustness(self.scenario, n_runs=n_runs)
+        return self._mc_cache

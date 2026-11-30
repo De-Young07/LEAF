@@ -70,11 +70,12 @@ class EvidenceAIService:
         receipt = run["receipt"]
         limitations = receipt.get("known_limitations", [])
 
+        cur = "₦" if receipt.get("budget", {}).get("currency", "NGN") == "NGN" else "$"
         fallback_text = (
             f"{run['plan_name']} supplied {summary['resource_units_supplied']} resource units "
             f"({summary['avg_cell_fulfilment_pct']}% avg cell fulfilment, {summary['min_cluster_fulfilment_pct']}% min cluster score), "
-            f"deployed {summary['reusable_units_deployed']} reusable units, and spent ₦{summary['total_spend']:,} "
-            f"(avoiding ₦{summary['avoided_procurement_cost']:,} in new procurement)."
+            f"deployed {summary['reusable_units_deployed']} reusable units, and spent {cur}{summary['total_spend']:,} "
+            f"(avoiding {cur}{summary['avoided_procurement_cost']:,} in new procurement)."
         )
 
         llm_text = None
@@ -114,11 +115,12 @@ class EvidenceAIService:
             )
             llm_text = self._call_groq(prompt)
 
+        cur = "₦" if receipt.get("budget", {}).get("currency", "NGN") == "NGN" else "$"
         fallback_answer = (
             f"Based on the {run['plan_name']} receipt: primary objective is "
             f"'{receipt['selected_policy']['primary_objective']}'. "
             f"Cluster fulfilment scores are {summary['cluster_fulfilment_pct']}, "
-            f"total spend is ₦{summary['total_spend']:,}, and reusable units deployed are {summary['reusable_units_deployed']}."
+            f"total spend is {cur}{summary['total_spend']:,}, and reusable units deployed are {summary['reusable_units_deployed']}."
         )
 
         return {
