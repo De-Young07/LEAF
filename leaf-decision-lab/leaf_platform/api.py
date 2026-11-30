@@ -1,11 +1,16 @@
 from __future__ import annotations
 
+import asyncio
+import logging
+import os
 from pathlib import Path
 
 from fastapi import APIRouter, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+
+logger = logging.getLogger("leaf")
 
 from leaf_platform.services.ai_service import EvidenceAIService
 from leaf_platform.services.command_service import CommandService
@@ -86,7 +91,35 @@ def create_app() -> FastAPI:
     event_hub = EventHub()
     runtime = RuntimeStore(ROOT / settings.runtime_db_path)
     whatsapp = WhatsAppService()
-    app = FastAPI(title="LEAF Command Platform", version="0.1.0")
+
+    # Self-ping keep-alive for Render free tier (prevents 15-min sleep)
+    async def _keep_alive():
+        """Ping our own /health endpoint every 10 minutes to keep Render awake."""
+        import httpx
+        render_url = os.environ.get("RENDER_EXTERNAL_URL")
+        if not render_url:
+            logger.info("RENDER_EXTERNAL_URL not set — keep-alive disabled (local dev)")
+            return
+        url = f"{render_url}/health"
+        logger.info("Keep-alive started: pinging %s every 10 min", url)
+        async with httpx.AsyncClient(timeout=15) as client:
+            while True:
+                await asyncio.sleep(600)  # 10 minutes
+                try:
+                    r = await client.get(url)
+                    logger.debug("Keep-alive ping: %s", r.status_code)
+                except Exception as exc:
+                    logger.warning("Keep-alive ping failed: %s", exc)
+
+    from contextlib import asynccontextmanager
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        task = asyncio.create_task(_keep_alive())
+        yield
+        task.cancel()
+
+    app = FastAPI(title="LEAF Command Platform", version="0.2.0", lifespan=lifespan)
     app.state.command = command
     app.state.ai = ai
     app.state.field_node = field_node
@@ -100,6 +133,10 @@ def create_app() -> FastAPI:
     @app.get("/")
     def index():
         return FileResponse(STATIC_DIR / "index.html")
+
+    @app.get("/health")
+    def health():
+        return {"status": "ok", "version": "0.2.0"}
 
     @router.get("/command")
     def command_summary():

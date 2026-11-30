@@ -63,11 +63,11 @@ class CommandService:
     ) -> dict[str, Any]:
         if preset_id == "global_highest_need":
             sc = build_global_crisis_scenario(
-                self.data_dir, focus="highest_need", top_n=8, budget_usd=budget or 50_000_000
+                self.data_dir, focus="highest_need", top_n=8, budget_usd=budget or 30_000_000
             )
         elif preset_id == "global_retention_cliff":
             sc = build_global_crisis_scenario(
-                self.data_dir, focus="retention_cliff", top_n=8, budget_usd=budget or 50_000_000
+                self.data_dir, focus="retention_cliff", top_n=8, budget_usd=budget or 30_000_000
             )
         elif preset_id == "nigeria_state":
             sc = build_nigeria_state_scenario(

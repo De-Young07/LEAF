@@ -228,7 +228,14 @@ def _solve_with_highs(
     elif spec.key == "equity_first":
         c1[z_idx] = -1.0
     elif spec.key == "circularity_first":
-        c1 = -reuse_prop_vec
+        # Maximize reuse proportion AND strongly penalize new procurement per unit of cost saved
+        # This creates genuine divergence from coverage_first by preferring to leave budget unspent
+        # rather than buying new units when reuse is exhausted
+        c1 = -reuse_prop_vec.copy()
+        # Add cost-weighted new-unit avoidance: prefer solutions that spend less on new procurement
+        for idx, (c_id, s_id) in enumerate(pairs):
+            new_cost = float(skus[s_id]["new_cost"])
+            c1[idx] += new_cost / (budget + 1.0)  # normalized penalty on new procurement
 
     res1 = scipy_milp(
         c=c1,
@@ -266,9 +273,12 @@ def _solve_with_highs(
         lock_ub = -(best_primary - tol)
         c2 = -avg_fulfil_vec + 1e-13 * spend_vec
     else:
+        # Circularity stage 2: lock reuse proportion, minimize total spend
+        # This produces different results from coverage (which maximizes fulfilment then minimizes spend)
+        # Circularity prioritizes budget savings — fewer new units, lower total cost
         lock_row = -reuse_prop_vec
         lock_ub = -(best_primary - tol)
-        c2 = -avg_fulfil_vec + 1e-13 * spend_vec
+        c2 = spend_vec
 
     A2 = np.vstack([A_base, lock_row])
     ub2 = np.append(ub_base, lock_ub)
@@ -306,7 +316,13 @@ def _solve_with_highs(
             error_message="Post-solve constraint verification failed.",
         )
 
-    sec_val = float(np.dot(spend_vec, res2.x)) if spec.key in ("procurement_baseline", "coverage_first") else float(np.dot(avg_fulfil_vec, res2.x) + avg_const)
+    if spec.key in ("procurement_baseline", "coverage_first"):
+        sec_val = float(np.dot(spend_vec, res2.x))
+    elif spec.key == "circularity_first":
+        # For circularity, secondary is avg fulfilment but we prefer lower spend
+        sec_val = float(np.dot(avg_fulfil_vec, res2.x) + avg_const)
+    else:
+        sec_val = float(np.dot(avg_fulfil_vec, res2.x) + avg_const)
     return PlanResult(
         plan=spec,
         status="Optimal",
@@ -393,7 +409,9 @@ def _solve_with_pulp(
             prob1 += (z1 <= expr1["cluster_fulfil"][c_id], f"eq_{c_id}")
         prob1 += z1
     else:
-        prob1 += expr1["reuse_prop"]
+        # Circularity: maximize reuse proportion AND penalize new procurement
+        new_penalty = pulp.lpSum(n1.values()) * 1e-6
+        prob1 += expr1["reuse_prop"] - new_penalty
 
     if pulp.LpStatus[prob1.solve(solver)] != "Optimal":
         diag = _diagnose_infeasibility(scenario, spec.allow_reuse, disabled_clusters, locked_new, locked_reuse)
@@ -409,7 +427,7 @@ def _solve_with_pulp(
     best_primary = float(obj1) if obj1 is not None else 0.0
     tol = 1e-6
 
-    sec_sense = pulp.LpMinimize if spec.key in ("procurement_baseline", "coverage_first") else pulp.LpMaximize
+    sec_sense = pulp.LpMinimize if spec.key in ("procurement_baseline", "coverage_first", "circularity_first") else pulp.LpMaximize
     prob2, n2, r2, expr2 = _build(sec_sense, f"{spec.key}_s2")
     if spec.key in ("procurement_baseline", "coverage_first"):
         prob2 += (expr2["avg_fulfil"] >= best_primary - tol, "lock1")
@@ -421,8 +439,9 @@ def _solve_with_pulp(
         prob2 += (z2 >= best_primary - tol, "lock1")
         prob2 += expr2["avg_fulfil"] - 1e-9 * expr2["total_spend"]
     else:
+        # Circularity stage 2: lock reuse proportion, minimize total spend
         prob2 += (expr2["reuse_prop"] >= best_primary - tol, "lock1")
-        prob2 += expr2["avg_fulfil"] - 1e-9 * expr2["total_spend"]
+        prob2 += expr2["total_spend"]
 
     if pulp.LpStatus[prob2.solve(solver)] != "Optimal":
         return PlanResult(

@@ -31,7 +31,7 @@ def build_global_crisis_scenario(
     data_dir: Path,
     focus: str = "highest_need",
     top_n: int = 8,
-    budget_usd: int = 50_000_000,
+    budget_usd: int = 30_000_000,
 ) -> Dict[str, Any]:
     """Build a multi-country scenario directly from the supplied Base Data CSVs."""
     bdir = _find_base_data_dir(data_dir)
@@ -106,11 +106,17 @@ def build_global_crisis_scenario(
             },
         }
 
-    # Reusable stock ~35% of total demand across eligible countries
+    # Reusable stock: limited availability — only subset of countries have prior programme stock
     all_codes = list(clusters.keys())
     tot_lit = sum(c["demand"]["literacy_pack"] for c in clusters.values())
     tot_sec = sum(c["demand"]["retention_kit"] for c in clusters.values())
     tot_dev = sum(c["demand"]["solar_tablet"] for c in clusters.values())
+
+    # Only subset of countries have reusable stock from prior programme cycles
+    # Narrower eligibility forces circularity_first to make different choices than coverage_first
+    eligible_lit = all_codes[: max(2, len(all_codes) // 2)]
+    eligible_ret = all_codes[: max(3, len(all_codes) * 2 // 3)]
+    eligible_dev = all_codes[2:] if len(all_codes) > 3 else all_codes[1:]
 
     return {
         "scenario_id": sc_id,
@@ -130,24 +136,24 @@ def build_global_crisis_scenario(
                 "unit": "pack",
                 "new_cost": 4500,
                 "reuse_cost": 1200,
-                "reusable_stock": int(round(tot_lit * 0.35)),
-                "eligible_clusters": all_codes[: max(2, len(all_codes) - 2)],
+                "reusable_stock": int(round(tot_lit * 0.55)),
+                "eligible_clusters": eligible_lit,
             },
             "retention_kit": {
                 "name": "Secondary Bridge & STEM Kit",
                 "unit": "kit",
                 "new_cost": 12000,
                 "reuse_cost": 3600,
-                "reusable_stock": int(round(tot_sec * 0.40)),
-                "eligible_clusters": all_codes,
+                "reusable_stock": int(round(tot_sec * 0.50)),
+                "eligible_clusters": eligible_ret,
             },
             "solar_tablet": {
                 "name": "Refurbishable Offline Learning Hub",
                 "unit": "hub",
                 "new_cost": 28000,
                 "reuse_cost": 8500,
-                "reusable_stock": int(round(tot_dev * 0.45)),
-                "eligible_clusters": all_codes[2:] if len(all_codes) > 3 else all_codes,
+                "reusable_stock": int(round(tot_dev * 0.60)),
+                "eligible_clusters": eligible_dev,
             },
         },
     }

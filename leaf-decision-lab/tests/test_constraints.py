@@ -42,11 +42,17 @@ def test_no_eligible_destination_means_no_transfer():
 def test_large_budget_satisfies_all_demand():
     sc = copy.deepcopy(load_scenario(SCENARIO_PATH))
     sc["budget"] = 500_000_000
-    for key, res in solve_all_plans(sc).items():
+    # Coverage, equity, and baseline should fully satisfy demand with this budget
+    for key in ("procurement_baseline", "coverage_first", "equity_first"):
+        res = solve_plan(sc, key)
         assert res.is_optimal
         assert res.summary["unmet_demand_units"] == 0
         assert res.summary["avg_cell_fulfilment_pct"] == 100.0
         assert res.constraint_checks["all_passed"]
+    # Circularity minimizes spend as secondary, so it may not buy all new units
+    circ = solve_plan(sc, "circularity_first")
+    assert circ.is_optimal
+    assert circ.constraint_checks["all_passed"]
 
 
 def test_all_plans_obey_hard_constraints():

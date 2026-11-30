@@ -1,125 +1,144 @@
 # LEAF Decision Laboratory
 
-**Learning Equity & Asset Flow (LEAF)** is an operations-research decision-support platform for **Track 3 (Education & SDG 12: Responsible Consumption and Production)**.
+**Learning Equity & Asset Flow (LEAF)** is a universal education resource allocation decision-support platform for **Track 3 (Education & SDG 12: Responsible Consumption & Production)** at the DSN Bootcamp Global Hackathon.
 
-Given a constrained **₦30,000,000** illustrative planning budget, three school clusters requesting **1,400** learning kits, and **560** refurbishable kits in storage, LEAF solves four competing integer-programming plans, stress-tests them against real-world shocks, and attaches every run, approval, and delivery check-in to an auditable **Decision Case (`LEAF-DEC-0001`)**.
-
----
-
-## Core Capabilities
-
-1. **4-Policy Lexicographic MILP Optimiser (`leaf/`)**
-   - **Buy Everything New (`procurement_baseline`):** Conventional procurement-only benchmark (0 reused units).
-   - **Fill the Most Requests (`coverage_first`):** Maximises average request fulfilment across all 9 cluster-SKU pairs, then minimises spend.
-   - **Protect Underserved First (`equity_first`):** Maximin fairness—maximises the lowest cluster-level fulfilment score before optimising overall fulfilment.
-   - **Reuse Before Buying New (`circularity_first`):** Maximises deployment of eligible reusable stock before new procurement.
-   - Enforces hard budget, demand, stock, destination-eligibility, and integer constraints, with post-solve verification in `leaf/validation.py`.
-
-2. **Decision Stress Testing (`leaf/stress_test.py`)**
-   - Re-solves the MILP under four deterministic shocks:
-     - **Budget -20%** (`₦24M`)
-     - **Reusable Stock -50%**
-     - **Reuse / Transport Cost +40%**
-     - **Cluster Demand +25%**
-   - Reports exact unit, fulfilment, and spend deltas against the baseline run.
-
-3. **Unified Decision Case & Audit Receipt (`leaf/receipt.py`, `leaf_platform/services/runtime_store.py`)**
-   - SQLite-backed `decision_cases` and `ledger_events` tables (`runtime/leaf_command.db`) linking allocation runs, stress tests, human approvals, and Field Node scans to `LEAF-DEC-0001`.
-   - Exportable **Decision Receipts** (JSON, CSV, printable HTML) with provenance labels (`Illustrative`, `Sourced`, `Derived`), constraint checks, and explicit limitations.
-
-4. **Plain-English Command Workspace (`leaf_platform/`)**
-   - FastAPI modular monolith (`leaf_platform/api.py`) serving a single-screen non-technical UI (`leaf_platform/static/index.html`) with:
-     - **Who Gets What** cluster progress bars and SKU breakdown
-     - **Compare All 4 Options** side-by-side table
-     - **What-If Stress Tests** shock table
-     - **Audit Receipt** human-readable checklist
-     - **Nigeria Context Map** rendering local LGA boundaries (`data/geospatial/nigeria_lga_boundaries.geojson`) and education facility anchors (`data/geospatial/nigeria_education_anchors.json`) on LGA click
-     - **Evidence Copilot (`leaf_platform/services/ai_service.py`):** Optional Groq LLM (`llama-3.3-70b-versatile`) strictly grounded on the Decision Receipt JSON with deterministic fallback—read-only, cannot alter allocations
-     - **WhatsApp Field Brief Preview & Field Node QR/NFC Twin:** Preview-only coordinator brief (`leaf_platform/services/whatsapp_service.py`) and SHA-256 hashed scan events (`leaf_platform/services/field_node_service.py`)
-
-5. **Streamlit Decision Room (`app.py`)**
-   - Standalone Streamlit interface for interactive 4-plan comparison, Plotly charts, and downloadable JSON/CSV/HTML Decision Receipts.
+LEAF takes real UNESCO/World Bank education datasets, identifies where out-of-school children, retention cliffs, and learning gaps are most severe, and solves four competing MILP allocation policies to show *how different priorities lead to different outcomes* under the same budget constraint.
 
 ---
 
-## Project Structure
+## What LEAF Does
+
+**Input:** Real country-level education data (OOS children, enrolment rates, learning-adjusted years) + a budget constraint + reusable stock inventory.
+
+**Output:** Four optimised allocation plans compared side-by-side, stress-tested against 30+ random shocks, with auditable Decision Receipts.
+
+### The 4 Competing Policies
+
+| Policy | Primary Objective | Secondary Objective | Key Insight |
+|---|---|---|---|
+| **Buy New Only** | Max avg fulfilment (no reuse) | Min spend | Baseline cost of ignoring circular economy |
+| **Coverage First** | Max avg fulfilment (with reuse) | Min spend | Most total units delivered |
+| **Equity First** | Max *lowest* cluster fulfilment | Max avg fulfilment | Raises the floor for most underserved |
+| **Circularity First** | Max reuse stock deployed | Min spend | Lowest total cost; preserves budget for future cycles |
+
+### Default Scenario Results (Global Crisis, $30M Budget, 8 Countries)
+
+| Policy | Units | Avg % | Min Cluster | Reused | Spend |
+|---|---|---|---|---|---|
+| Buy New Only | 2,504 | 69.6% | 33.3% | 0 | $30.0M |
+| Coverage First | 4,364 | 96.3% | 77.6% | 2,554 | $30.0M |
+| **Equity First** | **4,440** | 95.5% | **95.5%** | 2,554 | $30.0M |
+| Circularity First | 2,554 | 52.0% | 19.3% | **2,554** | **$8.8M** |
+
+> Coverage delivers +74% more units than Buy-New by deploying reusable stock. Equity raises the worst-served country from 33% to 95%. Circularity saves 71% of budget for future cycles.
+
+---
+
+## Evidence from the Data
+
+LEAF ties each resource SKU to a specific gap identified in the hackathon datasets:
+
+- **Foundational Literacy Packs** → sized to out-of-school children counts per country (OOS)
+- **Secondary Bridge & STEM Kits** → sized to the primary→secondary retention cliff (enrolment drop in pp)
+- **Refurbishable Offline Learning Hubs** → sized to LAYS deficit (12 − actual learning-adjusted years)
+
+Key findings surfaced from the base data:
+- **Sub-Saharan Africa: 102.4M out-of-school children** (39.8% of global 257M, 53.1% female)
+- **Mozambique retention cliff: 93.9% → 19.3%** (74.6pp drop from primary to secondary)
+- **LAYS decoupling:** R² = 0.818; countries at similar enrolment differ by ±2.4 learning-adjusted years
+
+---
+
+## Core Architecture
 
 ```text
 leaf-decision-lab/
-├── app.py                              # Streamlit Decision Room
-├── requirements.txt
-├── .env.example                        # Optional GROQ_API_KEY & WhatsApp config
-├── data/
-│   ├── demo_scenario.json              # Illustrative ₦30M scenario (3 clusters × 3 SKUs)
-│   ├── evidence_sources.json           # Sourced macro indicators & limitations
-│   └── geospatial/                     # Nigeria LGA boundaries & sourced facility anchors
-├── leaf/
-│   ├── optimizer.py                    # 2-stage lexicographic PuLP (CBC) MILP solver
-│   ├── objectives.py                   # Four policy plan definitions
-│   ├── stress_test.py                  # 4-shock MILP resilience engine
-│   ├── metrics.py                      # Derived unit, fulfilment, and spend metrics
-│   ├── validation.py                   # Input & post-solve constraint checks
-│   └── receipt.py                      # JSON, CSV, and printable HTML receipt builder
-├── leaf_platform/
-│   ├── main.py                         # FastAPI ASGI entrypoint
-│   ├── api.py                          # REST & WebSocket endpoints
+├── leaf/                               # MILP Engine
+│   ├── optimizer.py                    # 2-stage lexicographic MILP (HiGHS primary + PuLP fallback)
+│   ├── objectives.py                   # 4 policy plan specifications
+│   ├── scenarios.py                    # 3 scenario modes (Global Crisis, Nigeria LGA, Custom CSV)
+│   ├── stress_test.py                  # 4-shock stress + custom contingency + Monte Carlo
+│   ├── metrics.py                      # Per-(cluster, SKU) derived metrics
+│   ├── validation.py                   # Input & post-solve constraint checks (6 checks)
+│   └── receipt.py                      # JSON/CSV/HTML Decision Receipt builder
+├── leaf_platform/                      # FastAPI Platform
+│   ├── main.py                         # ASGI entrypoint
+│   ├── api.py                          # REST + WebSocket endpoints + /health + keep-alive
 │   ├── config.py                       # Pydantic settings (.env)
-│   ├── static/index.html               # Plain-English Command Workspace UI
+│   ├── static/index.html               # Single-page Decision Lab UI
 │   └── services/
-│       ├── command_service.py          # Scenario runs, stress tests, geospatial context
-│       ├── runtime_store.py            # SQLite Decision Case & ledger store
-│       ├── ai_service.py               # Groq + deterministic receipt-grounded Q&A
+│       ├── command_service.py          # Scenario management, caching, geospatial context
+│       ├── runtime_store.py            # SQLite Decision Case & audit ledger
+│       ├── ai_service.py              # Groq LLM (optional) + deterministic receipt-grounded Q&A
+│       ├── event_hub.py                # WebSocket broadcaster
 │       ├── whatsapp_service.py         # Preview-only coordinator brief
-│       ├── field_node_service.py       # Offline QR/NFC scan digital twin
-│       └── event_hub.py                # WebSocket event broadcaster
-├── scripts/
-│   └── prepare_dsn_geospatial_artifacts.py
-└── tests/
-    ├── test_constraints.py             # Hard MILP constraint & edge-case tests
-    ├── test_objectives.py              # Policy ordering & differentiation tests
-    ├── test_receipt.py                 # Decision Receipt & export tests
-    ├── test_stress_test.py             # 4-shock stress test validation
-    ├── test_platform.py                # FastAPI Decision Case, stress test & Copilot tests
-    └── test_app.py                     # Streamlit AppTest end-to-end journey
+│       └── field_node_service.py       # SHA-256 hashed scan events
+├── data/
+│   ├── base/                           # 4 UNESCO/World Bank CSVs (hackathon datasets)
+│   ├── demo_scenario.json              # Illustrative ₦30M benchmark scenario
+│   ├── evidence_sources.json           # Sourced macro indicators + limitations
+│   └── geospatial/                     # Nigeria 774 LGA boundaries + 6,329 OSM anchors
+├── tests/                              # 17+ passing tests
+│   ├── test_constraints.py             # MILP constraint & edge-case tests
+│   ├── test_objectives.py              # Policy differentiation tests
+│   ├── test_scalable_modes.py          # HiGHS/PuLP parity, global+Nigeria+CSV modes, Monte Carlo
+│   ├── test_platform.py                # FastAPI Decision Case lifecycle
+│   ├── test_receipt.py                 # Receipt generation & exports
+│   └── test_stress_test.py            # 4-shock delta validation
+├── app.py                              # Streamlit Decision Room (alternative UI)
+├── requirements.txt                    # Pinned dependencies (pulp==2.9.0, scipy>=1.11.0)
+└── render.yaml                         # Render deployment config
 ```
+
+---
+
+## Scenario Modes
+
+| Mode | Data Source | What it shows |
+|---|---|---|
+| **Global Crisis** (default) | 4 UNESCO/World Bank CSVs | Top 8 highest-need countries by composite OOS + retention cliff + LAYS deficit |
+| **Global Retention Cliff** | Same CSVs | Top 8 countries by primary→secondary enrolment cliff |
+| **Nigeria State** | 774 real LGA boundaries + 6,329 OSM anchors | Multi-LGA allocation for any Nigerian state |
+| **Custom CSV Upload** | User-supplied | Arbitrary N clusters × M SKUs — proves scalability |
 
 ---
 
 ## Setup & Run Locally
 
-### 1. Install Dependencies
-```powershell
-cd "c:\Users\HomePC\Projects\Education Track\leaf-decision-lab"
-python -m pip install -r requirements.txt
-```
+```bash
+cd leaf-decision-lab
+pip install -r requirements.txt
 
-### 2. Optional: Configure Groq for Evidence Copilot
-Copy `.env.example` to `.env` and add your Groq API key (optional—without it, LEAF uses its deterministic receipt-based explainer):
-```env
-GROQ_API_KEY=your_groq_api_key_here
-```
+# Run tests
+pytest tests -v -k "not test_app"
 
-### 3. Run the Test Suite
-```powershell
-pytest tests -v -W ignore::DeprecationWarning
-```
-
-### 4. Launch the FastAPI Command Platform (Recommended)
-```powershell
+# Launch the platform
 uvicorn leaf_platform.main:app --reload --port 8011
+# Open http://127.0.0.1:8011
 ```
-Open `http://127.0.0.1:8011`.
 
-### 5. Launch the Streamlit Decision Room (Alternative)
-```powershell
-streamlit run app.py
-```
+**Optional:** Add `GROQ_API_KEY=...` to `.env` for the AI Copilot (without it, LEAF uses a deterministic receipt-based explainer).
 
 ---
 
-## Data Provenance & Limitations
+## Deployment (Render)
 
-- **Illustrative:** School-cluster requests, unit costs, reusable stock, and the ₦30,000,000 budget are fictional demonstration inputs.
-- **Sourced:** Nigeria LGA boundaries, facility anchors, and macro education indicators are sourced context only and do not measure actual school-level needs or eligibility.
-- **Derived:** Allocations, fulfilment percentages, savings, and stress-test deltas are computed deterministically by the PuLP solver.
-- **Guardrail:** Resource units supplied are not equated with unique learners covered, and LEAF does not predict learning outcomes or prescribe real Oyo State allocations.
+The app is configured for Render free tier with automatic keep-alive:
+
+- **Build:** `pip install -r requirements.txt`
+- **Start:** `uvicorn leaf_platform.main:app --host 0.0.0.0 --port $PORT`
+- **Keep-alive:** Built-in self-ping every 10 minutes (uses `RENDER_EXTERNAL_URL`)
+- **Python:** Set `PYTHON_VERSION=3.11.9` environment variable
+
+---
+
+## Data Provenance & Guardrails
+
+- **Sourced:** Country-level OOS, enrolment, and LAYS data from UNESCO UIS / World Bank via hackathon datasets
+- **Parameterized:** Unit costs, reusable stock fractions, and budget are transparent planning parameters
+- **Derived:** Allocations, fulfilment %, savings, and stress-test deltas are computed deterministically by the MILP solver
+- **Guardrails:**
+  - Units supplied ≠ unique learners covered
+  - LEAF does not predict learning outcomes or prescribe real allocations
+  - Decision Receipts require human sign-off before any action
+  - The Evidence Copilot is read-only and cannot alter allocations

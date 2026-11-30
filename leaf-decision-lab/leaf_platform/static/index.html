@@ -191,6 +191,21 @@
       margin: 0 4px 6px 0;
     }
     .chip:hover { border-color: var(--lime); color: var(--ink); }
+    .evidence-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .ev-card {
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .ev-card .ev-val { font-size: 20px; font-weight: 800; color: var(--gold); margin: 4px 0; }
+    .ev-card .ev-label { font-size: 11px; color: var(--muted); }
+    .ev-card .ev-src { font-size: 10px; color: var(--muted); margin-top: 4px; opacity: 0.7; }
     footer {
       padding: 8px 22px 16px;
       font-size: 11.5px;
@@ -293,6 +308,7 @@ D2,South,kits,STEM,120,80000,25000,90,true</textarea>
         <div class="tabs">
           <button class="tab active" data-view="planView">Allocation</button>
           <button class="tab" data-view="compareView">Compare 4</button>
+          <button class="tab" data-view="evidenceView">Evidence</button>
           <button class="tab" data-view="stressView">What-If & Recovery</button>
           <button class="tab" data-view="mcView">Monte Carlo</button>
           <button class="tab" data-view="mapView">Map</button>
@@ -335,6 +351,43 @@ D2,South,kits,STEM,120,80000,25000,90,true</textarea>
           </table>
         </div>
 
+        <div id="evidenceView" class="view">
+          <div class="evidence-grid">
+            <div class="ev-card">
+              <div class="ev-label">Out-of-School Children (Sub-Saharan Africa, 2019)</div>
+              <div class="ev-val">102.4M</div>
+              <div class="ev-label">39.8% of global 257M · 53.1% female</div>
+              <div class="ev-src">Source: UNESCO UIS / World Bank</div>
+            </div>
+            <div class="ev-card">
+              <div class="ev-label">Mozambique Retention Cliff</div>
+              <div class="ev-val">93.9% → 19.3%</div>
+              <div class="ev-label">Primary net enrolment drops 74.6pp to secondary</div>
+              <div class="ev-src">Source: UNESCO UIS (gender_edu_gap.csv)</div>
+            </div>
+            <div class="ev-card">
+              <div class="ev-label">LAYS vs Enrolment Decoupling</div>
+              <div class="ev-val">R² = 0.818</div>
+              <div class="ev-label">Countries at same enrolment differ ±2.4 learning-adjusted years</div>
+              <div class="ev-src">Source: World Bank HCI (learning_adjusted_years.csv)</div>
+            </div>
+            <div class="ev-card">
+              <div class="ev-label">Kit-to-Problem Mapping</div>
+              <div class="ev-val">3 SKUs → 3 Gaps</div>
+              <div class="ev-label">Literacy Packs ↔ OOS · Retention Kits ↔ Cliff · Solar Hubs ↔ LAYS deficit</div>
+              <div class="ev-src">Derived from scenario construction</div>
+            </div>
+          </div>
+          <div id="evidenceDetail" class="out-box" style="margin-top:12px;">
+            <b>How LEAF ties kits to data:</b>
+            Each resource SKU targets a specific gap from the hackathon datasets:
+            • <b>Foundational Literacy Packs</b> → sized to out-of-school children counts (OOS per country)
+            • <b>Secondary Bridge & STEM Kits</b> → sized to the primary→secondary retention cliff (enrolment drop in pp)
+            • <b>Refurbishable Offline Learning Hubs</b> → sized to LAYS deficit (12 − actual learning-adjusted years)
+            Reusable stock fractions (35–45%) model circular economy recovery from prior programme cycles.
+          </div>
+        </div>
+
         <div id="stressView" class="view">
           <div id="stressBody" class="muted">Click <b>Test 4 Shocks</b> to evaluate standard disruptions.</div>
           <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);">
@@ -364,38 +417,26 @@ D2,South,kits,STEM,120,80000,25000,90,true</textarea>
         </div>
       </div>
 
-      <!-- COMPACT COPILOT & FIELD TOOLS -->
-      <div class="grid-2">
-        <div class="card">
-          <div class="label">Ask Copilot</div>
-          <div>
-            <span class="chip" data-q="Why this allocation?">Why this plan?</span>
-            <span class="chip" data-q="How much did reusing save?">Reuse savings?</span>
-            <span class="chip" data-q="Who has unmet demand?">Unmet demand?</span>
-          </div>
-          <div style="display:flex;gap:6px;">
-            <input id="askInput" placeholder="Ask about this plan…">
-            <button id="askBtn" class="btn primary sm">Ask</button>
-          </div>
-          <div id="askOutput" class="out-box" style="display:none;"></div>
+      <!-- COMPACT COPILOT -->
+      <div class="card">
+        <div class="label">Ask Copilot</div>
+        <div>
+          <span class="chip" data-q="Why this allocation?">Why this plan?</span>
+          <span class="chip" data-q="How much did reusing save?">Reuse savings?</span>
+          <span class="chip" data-q="Who has unmet demand?">Unmet demand?</span>
         </div>
-
-        <div class="card">
-          <div class="label">Field Handover</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button id="whatsappBtn" class="btn sm">WhatsApp Brief</button>
-            <button id="scanBtn" class="btn sm">Simulate QR Scan</button>
-          </div>
-          <div id="waOutput" class="out-box" style="display:none;"></div>
-          <div id="events" class="muted" style="margin-top:8px;max-height:110px;overflow:auto;">Ready.</div>
+        <div style="display:flex;gap:6px;">
+          <input id="askInput" placeholder="Ask about this plan…">
+          <button id="askBtn" class="btn primary sm">Ask</button>
         </div>
+        <div id="askOutput" class="out-box" style="display:none;"></div>
       </div>
     </main>
   </div>
 
   <footer>
-    <span>Global data: UNESCO/World Bank · Nigeria map: 774 LGAs & 6,329 OSM anchors · Costs: parameterized</span>
-    <span>Units supplied ≠ unique learners</span>
+    <span>Data: UNESCO/World Bank Base CSVs · Nigeria map: 774 LGAs & 6,329 OSM anchors · Costs: parameterized</span>
+    <span>Units supplied ≠ unique learners · LEAF is a decision-support tool, not an authorization to spend</span>
   </footer>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -651,24 +692,6 @@ D2,South,kits,STEM,120,80000,25000,90,true</textarea>
       $('#askOutput').textContent = res.answer;
     }
 
-    $('#whatsappBtn').onclick = async () => {
-      const res = await api('whatsapp/preview', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan_key: chosen, recipient_role: 'field coordinator' })
-      });
-      $('#waOutput').style.display = 'block';
-      $('#waOutput').textContent = res.message;
-    };
-
-    $('#scanBtn').onclick = async () => {
-      const cid = Object.keys(commandData.scenario.clusters)[0];
-      const ev = await api('field-node/scan', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ asset_id: 'LEAF-KIT-0041', event_type: 'receipt', operator: 'Field Custodian', location: cid })
-      });
-      log(`QR Scan ${ev.asset_id} @ ${ev.location} (${ev.integrity_hash.slice(0, 8)}…)`);
-    };
-
     $('#approveBtn').onclick = async () => {
       const c = await api('cases/LEAF-DEC-0001/approve', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -679,9 +702,8 @@ D2,South,kits,STEM,120,80000,25000,90,true</textarea>
     };
 
     function log(msg) {
-      const box = $('#events');
-      if (box.textContent === 'Ready.') box.innerHTML = '';
-      box.insertAdjacentHTML('afterbegin', `<div>• ${msg}</div>`);
+      // silent log — no visible event panel
+      console.log('[LEAF]', msg);
     }
 
     async function mountMap() {

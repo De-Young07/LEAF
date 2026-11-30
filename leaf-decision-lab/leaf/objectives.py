@@ -48,8 +48,8 @@ PLANS: Dict[str, PlanSpec] = {
         name="Circularity First",
         short_label="Circularity",
         primary_objective="Maximise proportion of eligible reusable inventory deployed",
-        secondary_objective="Maximise overall average request fulfilment",
+        secondary_objective="Minimise total spending (preserve budget for future cycles)",
         allow_reuse=True,
-        description="Deploys all feasible reusable stock first to avoid new procurement and material waste.",
+        description="Deploys all feasible reusable stock first; minimises new procurement to preserve budget for future allocation cycles.",
     ),
 }

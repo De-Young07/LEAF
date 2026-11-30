@@ -44,7 +44,7 @@
       "unit": "kit",
       "new_cost": 35000,
       "reuse_cost": 9000,
-      "reusable_stock": 400,
+      "reusable_stock": 500,
       "eligible_clusters": ["A", "B"]
     },
     "science_kit": {
@@ -52,7 +52,7 @@
       "unit": "kit",
       "new_cost": 90000,
       "reuse_cost": 28000,
-      "reusable_stock": 100,
+      "reusable_stock": 150,
       "eligible_clusters": ["A", "B", "C"]
     },
     "device_kit": {
@@ -60,7 +60,7 @@
       "unit": "kit",
       "new_cost": 240000,
       "reuse_cost": 70000,
-      "reusable_stock": 60,
+      "reusable_stock": 80,
       "eligible_clusters": ["B", "C"]
     }
   }
