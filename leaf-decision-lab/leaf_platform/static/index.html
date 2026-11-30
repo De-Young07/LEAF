@@ -208,6 +208,8 @@
     .callout.warn { background: var(--amber-soft); color: #3D2800; }
     .callout.ok { background: var(--green-soft); color: var(--green-dark); }
     .callout ul { margin: 6px 0 0; padding-left: 20px; }
+    .top-result { font-size: 17px; max-width: 900px; border-left: 5px solid var(--green); }
+    .top-result a { font-weight: 700; white-space: nowrap; }
 
     /* ---------- Step 2: place and scenario ---------- */
     .scenario-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: end; padding-top: 16px; border-top: 1px solid var(--line); }
@@ -334,6 +336,7 @@
       <h1 id="evidence-h">Children are enrolling, then leaving before secondary school.</h1>
       <p class="lead" id="evidenceLead">Loading the evidence from the hackathon datasets…</p>
       <p class="sub"><strong>Who LEAF is for:</strong> the person who decides where school kits go and has to justify it, such as a state education board planner or an NGO programme manager. Five steps take you from the evidence to a plan you can sign.</p>
+      <div class="callout ok top-result" id="topResult" hidden></div>
       <div class="cards" id="evidenceCards"></div>
       <p class="note" id="outlookNote"></p>
     </section>
@@ -872,6 +875,7 @@ D2,South,kits,STEM,120,80000,25000,90,true</textarea>
       syncPickerToScenario();
       renderPlaces();
       renderCompare();
+      renderTopResult();
     }
 
     // ------------------------------------------------------------------ steps 3 and 4: priority and plan
@@ -948,6 +952,20 @@ D2,South,kits,STEM,120,80000,25000,90,true</textarea>
 
       renderCompare();
       renderReceipt(r);
+    }
+
+    // The result in one sentence, at the top of the page, for a reader who goes no further.
+    function renderTopResult() {
+      const box = $('#topResult'), p = commandData.plans;
+      const base = p.procurement_baseline, reach = p.coverage_first, fair = p.equity_first;
+      if ([base, reach, fair].some(x => !x || x.status) || reach.resource_units_supplied <= base.resource_units_supplied) { box.hidden = true; return; }
+      const gain = Math.round((reach.resource_units_supplied / base.resource_units_supplied - 1) * 100);
+      const cost = reach.resource_units_supplied - fair.resource_units_supplied;
+      box.innerHTML = `<strong>What LEAF finds for this scenario:</strong> on the same ${esc(money(commandData.scenario.budget))} budget, ` +
+        `reusing stored kits delivers ${fmt(reach.resource_units_supplied)} kits instead of ${fmt(base.resource_units_supplied)} (${gain}% more). ` +
+        (cost > 0 ? `Protecting the least-served cluster costs only ${fmt(cost)} of them. ` : 'Protecting the least-served cluster costs nothing extra. ') +
+        `<a href="#plan">See the plan</a>`;
+      box.hidden = false;
     }
 
     function renderCompare() {
